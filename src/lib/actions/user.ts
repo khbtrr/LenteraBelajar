@@ -2,6 +2,7 @@
 
 import { db } from '@/lib/db';
 import { requireSchool, requireRole, hashPassword } from '@/lib/auth-utils';
+import { hash } from 'bcryptjs';
 import { resolveInitialPassword } from '@/lib/password-policy';
 import { isMultiSchoolUser } from '@/lib/user-scope';
 import { recordAuditLog } from '@/lib/audit-log';
@@ -92,11 +93,42 @@ export async function createUser(data: {
   return { ...user, temporaryPassword: generated ? initialPassword : undefined };
 }
 
+function normalizeImportRole(rawRole?: string): Role {
+  const normalized = String(rawRole || 'STUDENT').trim().toUpperCase().replace(/\s+/g, '_');
+  switch (normalized) {
+    case 'STUDENT':
+    case 'SISWA':
+    case 'MURID':
+    case 'PESERTA_DIDIK':
+      return Role.STUDENT;
+    case 'TEACHER':
+    case 'GURU':
+    case 'PENGAJAR':
+      return Role.TEACHER;
+    case 'SUPERVISOR':
+    case 'PENGAWAS':
+    case 'KEPALA_SEKOLAH':
+    case 'KEPSEK':
+      return Role.SUPERVISOR;
+    case 'ADMIN':
+    case 'ADMIN_SEKOLAH':
+    case 'ADMINISTRATOR':
+      return Role.ADMIN;
+    case 'SUPER_ADMIN':
+    case 'SUPERADMIN':
+      return Role.SUPER_ADMIN;
+    default:
+      throw new Error(
+        `Peran "${rawRole}" tidak valid. Gunakan STUDENT/SISWA, TEACHER/GURU, SUPERVISOR/PENGAWAS, atau ADMIN.`
+      );
+  }
+}
+
 export async function bulkImportUsers(
   usersList: {
     name: string;
     email: string;
-    role: Role;
+    role: Role | string;
     nis?: string;
     nip?: string;
     className?: string;
@@ -125,11 +157,12 @@ export async function bulkImportUsers(
     if (/[\r\n\t]/.test(item.name)) {
       item.name = item.name.replace(/[\r\n\t]+/g, ' ').trim();
     }
+    const normalizedRole = normalizeImportRole(item.role);
     const existingUser = await db.user.findUnique({ where: { email: item.email.trim().toLowerCase() } });
     if (existingUser && (existingUser.role === 'SUPER_ADMIN' || existingUser.schoolId !== schoolId)) {
       throw new Error(`Gagal mengimpor: Email ${item.email} sudah terdaftar`);
     }
-    if (session.user.role !== 'SUPER_ADMIN' && item.role === 'SUPER_ADMIN') {
+    if (session.user.role !== 'SUPER_ADMIN' && normalizedRole === Role.SUPER_ADMIN) {
       throw new Error('Akses ditolak: Peran Super Admin tidak dapat diimpor');
     }
   }
@@ -137,13 +170,13 @@ export async function bulkImportUsers(
   for (const item of usersList) {
     if (!item.email || !item.name) continue;
 
+    const normalizedRole = normalizeImportRole(item.role);
     const targetRole =
-      session.user.role !== 'SUPER_ADMIN' && item.role === Role.SUPER_ADMIN
+      session.user.role !== 'SUPER_ADMIN' && normalizedRole === Role.SUPER_ADMIN
         ? Role.STUDENT
-        : item.role || Role.STUDENT;
+        : normalizedRole;
 
     const { password: initialPassword, generated } = resolveInitialPassword(targetRole, item.nis || item.nip);
-    const passwordHash = hashPassword(initialPassword);
 
     const existingNow = await db.user.findUnique({ where: { email: item.email.trim().toLowerCase() } });
     if (existingNow && (existingNow.schoolId !== schoolId || existingNow.role === 'SUPER_ADMIN' || existingNow.role !== targetRole)) {
@@ -151,7 +184,7 @@ export async function bulkImportUsers(
     }
     const user = existingNow ? await db.user.update({
       where: { id: existingNow.id, schoolId, role: { not: 'SUPER_ADMIN' } },
-      data: { name: item.name, nis: item.nis ?? null, nip: item.nip ?? null },
+      data: { name: item.name, nis: item.nis || null, nip: item.nip || null },
     }) : await db.user.create({
       data: {
         name: item.name,
@@ -159,7 +192,7 @@ export async function bulkImportUsers(
         role: targetRole,
         nis: item.nis || null,
         nip: item.nip || null,
-        passwordHash,
+        passwordHash: await hash(initialPassword, 10),
         mustChangePassword: true,
         schoolId,
         isActive: true,

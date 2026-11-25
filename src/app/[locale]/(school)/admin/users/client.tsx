@@ -345,10 +345,33 @@ export function AdminUsersClient({
             /kelas|rombel|kohor/i.test(k)
           );
 
+          const rawRole = String(row.Role || row.role || 'STUDENT')
+            .trim()
+            .toUpperCase()
+            .replace(/\s+/g, '_');
+          const roleMap: Record<string, Role> = {
+            STUDENT: Role.STUDENT,
+            SISWA: Role.STUDENT,
+            MURID: Role.STUDENT,
+            PESERTA_DIDIK: Role.STUDENT,
+            TEACHER: Role.TEACHER,
+            GURU: Role.TEACHER,
+            PENGAJAR: Role.TEACHER,
+            SUPERVISOR: Role.SUPERVISOR,
+            PENGAWAS: Role.SUPERVISOR,
+            KEPALA_SEKOLAH: Role.SUPERVISOR,
+            KEPSEK: Role.SUPERVISOR,
+            ADMIN: Role.ADMIN,
+            ADMIN_SEKOLAH: Role.ADMIN,
+            ADMINISTRATOR: Role.ADMIN,
+            SUPER_ADMIN: Role.SUPER_ADMIN,
+            SUPERADMIN: Role.SUPER_ADMIN,
+          };
+
           return {
             name: row.Nama || row.nama || row.Name || row.name || '',
             email: row.Email || row.email || '',
-            role: (row.Role || row.role || 'STUDENT').toUpperCase() as Role,
+            role: roleMap[rawRole] ?? (rawRole as Role),
             nis: String(row.NIS || row.nis || ''),
             nip: String(row.NIP || row.nip || ''),
             className: classKey ? String(row[classKey] || '').trim() : '',

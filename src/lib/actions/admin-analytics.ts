@@ -52,7 +52,7 @@ export async function getAdminDashboardData() {
     pendingCount,
     completedAttempts,
   ] = await Promise.all([
-    db.user.count({ where: { schoolId, isActive: true } }),
+    db.user.count({ where: { schoolId, isActive: true, role: { not: Role.SUPER_ADMIN } } }),
     db.user.count({ where: { schoolId, role: Role.STUDENT, isActive: true } }),
     db.user.count({ where: { schoolId, role: Role.TEACHER, isActive: true } }),
     db.user.count({ where: { schoolId, role: { in: [Role.ADMIN, Role.SUPERVISOR] }, isActive: true } }),
