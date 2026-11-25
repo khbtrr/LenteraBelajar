@@ -21,13 +21,20 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function LoginPage() {
-  const school = await getIndukSchool({
-    name: true,
-    logo: true,
-    loginQuote: true,
-    loginQuoteAuthor: true,
-  });
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ passwordChanged?: string }>;
+}) {
+  const [{ passwordChanged }, school] = await Promise.all([
+    searchParams,
+    getIndukSchool({
+      name: true,
+      logo: true,
+      loginQuote: true,
+      loginQuoteAuthor: true,
+    }),
+  ]);
 
-  return <LoginForm school={school} />;
+  return <LoginForm school={school} passwordChanged={passwordChanged === '1'} />;
 }

@@ -447,6 +447,165 @@ export async function deletePlatformUser(
   }
 }
 
+export async function bulkSetPlatformUsersActive(userIds: string[], isActive: boolean) {
+  const session = await requireRole('SUPER_ADMIN');
+  const targetIds = Array.from(new Set(userIds)).filter((id) => id && id !== session.user.id);
+
+  if (targetIds.length === 0) {
+    throw new Error('Tidak ada pengguna valid yang dipilih');
+  }
+
+  const result = await db.user.updateMany({
+    where: { id: { in: targetIds } },
+    data: { isActive, sessionVersion: { increment: 1 } },
+  });
+
+  await recordAuditLog({
+    action: 'USER_STATUS_TOGGLE',
+    userId: session.user.id,
+    userEmail: session.user.email ?? undefined,
+    details: `${result.count} platform users ${isActive ? 'activated' : 'suspended'} (bulk) by Super Admin (${session.user.email})`,
+  });
+
+  revalidatePath('/[locale]/platform/users', 'page');
+  return { updatedCount: result.count, isActive };
+}
+
+export async function bulkResetPlatformUsersPassword(userIds: string[], newPassword: string) {
+  const session = await requireRole('SUPER_ADMIN');
+  const targetIds = Array.from(new Set(userIds)).filter((id) => id && id !== session.user.id);
+
+  if (targetIds.length === 0) {
+    throw new Error('Tidak ada pengguna valid yang dipilih');
+  }
+
+  const validation = validatePassword(newPassword.trim());
+  if (!validation.isValid) {
+    throw new Error(validation.error || 'Kata sandi baru tidak memenuhi kebijakan keamanan');
+  }
+
+  const hashedPassword = hashPassword(newPassword.trim());
+
+  const result = await db.user.updateMany({
+    where: { id: { in: targetIds } },
+    data: {
+      passwordHash: hashedPassword,
+      mustChangePassword: true,
+      failedLoginAttempts: 0,
+      sessionVersion: { increment: 1 },
+      lockedUntil: null,
+    },
+  });
+
+  await recordAuditLog({
+    action: 'USER_PASSWORD_RESET',
+    userId: session.user.id,
+    userEmail: session.user.email ?? undefined,
+    details: `${result.count} platform users password reset (bulk) by Super Admin (${session.user.email})`,
+  });
+
+  revalidatePath('/[locale]/platform/users', 'page');
+  return { updatedCount: result.count };
+}
+
+export async function bulkDeletePlatformUsers(
+  userIds: string[],
+  force = false
+): Promise<{
+  success: boolean;
+  deletedCount?: number;
+  message?: string;
+  error?: string;
+  requiresForce?: boolean;
+  teachingCoursesCount?: number;
+}> {
+  try {
+    const session = await requireRole('SUPER_ADMIN');
+    const targetIds = Array.from(new Set(userIds)).filter((id) => id && id !== session.user.id);
+
+    if (targetIds.length === 0) {
+      return { success: false, error: 'Tidak ada pengguna valid yang dipilih.' };
+    }
+
+    const users = await db.user.findMany({
+      where: { id: { in: targetIds } },
+      select: { id: true, email: true },
+    });
+    if (users.length === 0) {
+      return { success: false, error: 'Pengguna yang dipilih tidak ditemukan.' };
+    }
+
+    const foundIds = users.map((u) => u.id);
+    const teachingCourses = await db.course.findMany({
+      where: { teacherId: { in: foundIds } },
+      select: { id: true, title: true },
+    });
+
+    if (teachingCourses.length > 0 && !force) {
+      const courseTitles = teachingCourses
+        .slice(0, 3)
+        .map((c) => `"${c.title}"`)
+        .join(', ');
+      const more = teachingCourses.length > 3 ? ` dan ${teachingCourses.length - 3} kelas lainnya` : '';
+      return {
+        success: false,
+        requiresForce: true,
+        teachingCoursesCount: teachingCourses.length,
+        error: `Sebagian pengguna yang dipilih masih tercatat sebagai guru pengampu di ${teachingCourses.length} kelas (${courseTitles}${more}). Konfirmasi kembali jika Anda ingin menghapus akun tersebut beserta seluruh kelas yang diampunya.`,
+      };
+    }
+
+    const deletedCount = await db.$transaction(async (tx) => {
+      if (teachingCourses.length > 0) {
+        const courseIds = teachingCourses.map((c) => c.id);
+        await tx.courseRequest.updateMany({
+          where: { courseId: { in: courseIds } },
+          data: { courseId: null },
+        });
+        await tx.course.deleteMany({
+          where: { id: { in: courseIds } },
+        });
+      }
+
+      await tx.directMessage.deleteMany({ where: { senderId: { in: foundIds } } });
+      await tx.quizAnswer.deleteMany({ where: { attempt: { userId: { in: foundIds } } } });
+      await tx.quizAttempt.deleteMany({ where: { userId: { in: foundIds } } });
+      await tx.assignmentSubmission.deleteMany({ where: { userId: { in: foundIds } } });
+      await tx.grade.deleteMany({ where: { userId: { in: foundIds } } });
+      await tx.courseRequest.deleteMany({ where: { requesterId: { in: foundIds } } });
+      await tx.userSchool.deleteMany({ where: { userId: { in: foundIds } } });
+
+      const deleted = await tx.user.deleteMany({ where: { id: { in: foundIds } } });
+      return deleted.count;
+    });
+
+    await recordAuditLog({
+      action: 'USER_DELETED',
+      userId: session.user.id,
+      userEmail: session.user.email ?? undefined,
+      details: `${deletedCount} platform users permanently deleted (bulk) by Super Admin (${session.user.email})${teachingCourses.length > 0 && force ? ' (Force cascade courses)' : ''}`,
+    });
+
+    revalidatePath('/[locale]/platform/users', 'page');
+    revalidatePath('/[locale]/admin/users', 'page');
+    if (teachingCourses.length > 0) {
+      revalidatePath('/[locale]/admin/courses', 'page');
+    }
+
+    return {
+      success: true,
+      deletedCount,
+      message: `${deletedCount} akun berhasil dihapus permanen dari sistem${teachingCourses.length > 0 && force ? ` beserta ${teachingCourses.length} kelas yang diampunya` : ''}.`,
+    };
+  } catch (err: any) {
+    console.error('bulkDeletePlatformUsers error:', err);
+    return {
+      success: false,
+      error: err?.message || 'Gagal menghapus pengguna secara massal.',
+    };
+  }
+}
+
 export async function getPlatformSettings() {
   const session = await requireRole('SUPER_ADMIN');
 

@@ -44,6 +44,7 @@
     "confirmPassword": "Konfirmasi Kata Sandi Baru",
     "passwordMismatch": "Kata sandi tidak cocok",
     "passwordChanged": "Kata sandi berhasil diubah",
+    "passwordChangedSuccess": "Kata sandi berhasil diperbarui. Silakan masuk menggunakan kata sandi baru Anda.",
     "mustChangePassword": "Anda harus mengubah kata sandi sebelum melanjutkan",
     "passwordPolicyHint": "Minimal 8 karakter, harus mengandung huruf besar (A-Z), huruf kecil (a-z), dan angka (0-9).",
     "errorOccurred": "Terjadi kesalahan saat memproses permintaan",

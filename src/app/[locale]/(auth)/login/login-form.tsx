@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { LanguageSwitcher } from '@/components/layout/language-switcher';
-import { AlertCircle, Lock, Mail, GraduationCap, School, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Lock, Mail, GraduationCap, School, Eye, EyeOff, Loader2 } from 'lucide-react';
 
 interface SchoolBranding {
   name: string | null;
@@ -164,7 +164,13 @@ function LanternIllustration() {
   );
 }
 
-export function LoginForm({ school }: { school: SchoolBranding | null }) {
+export function LoginForm({
+  school,
+  passwordChanged = false,
+}: {
+  school: SchoolBranding | null;
+  passwordChanged?: boolean;
+}) {
   const t = useTranslations('auth');
   const router = useRouter();
   const [email, setEmail] = useState('');
@@ -345,6 +351,16 @@ export function LoginForm({ school }: { school: SchoolBranding | null }) {
 
               {/* Form Input Fields */}
               <form onSubmit={handleSubmit} className="space-y-4">
+                {passwordChanged && !error && (
+                  <div
+                    role="status"
+                    className="p-3 text-sm rounded-xl flex items-start gap-2.5 bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-300"
+                  >
+                    <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                    <span>{t('passwordChangedSuccess')}</span>
+                  </div>
+                )}
+
                 {error && (
                   <div
                     role="alert"

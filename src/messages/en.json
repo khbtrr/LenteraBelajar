@@ -44,6 +44,7 @@
     "confirmPassword": "Confirm New Password",
     "passwordMismatch": "Passwords do not match",
     "passwordChanged": "Password changed successfully",
+    "passwordChangedSuccess": "Password updated successfully. Please sign in with your new password.",
     "mustChangePassword": "You must change your password before continuing",
     "passwordPolicyHint": "Minimum 8 characters, must contain uppercase (A-Z), lowercase (a-z), and number (0-9).",
     "errorOccurred": "An error occurred while processing request",

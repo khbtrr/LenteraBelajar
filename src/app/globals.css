@@ -327,12 +327,18 @@
   color: var(--color-gray-400, #98a2b3) !important;
 }
 
-button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-  outline: 2px solid #002446;
-  outline-offset: 3px;
-}
-.dark button:focus-visible, .dark a:focus-visible, .dark input:focus-visible, .dark select:focus-visible, .dark textarea:focus-visible {
-  outline-color: #ff8928;
+@layer base {
+  button:focus-visible, a:focus-visible {
+    outline: 2px solid #002446;
+    outline-offset: 2px;
+  }
+  input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 2px solid #002446;
+    outline-offset: 0px;
+  }
+  .dark button:focus-visible, .dark a:focus-visible, .dark input:focus-visible, .dark select:focus-visible, .dark textarea:focus-visible {
+    outline-color: #ff8928;
+  }
 }
 .text-\[\#FF8928\], .text-accent-500, .text-orange-500 { color: #c2410c; }
 .dark .text-\[\#FF8928\], .dark .text-accent-500, .dark .text-orange-500 { color: #ff8928; }

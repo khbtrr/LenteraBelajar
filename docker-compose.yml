@@ -28,7 +28,7 @@ services:
       resources:
         limits:
           cpus: '3.0'
-          memory: 3072M
+          memory: 2048M
     restart: always
 
   nginx-proxy:
@@ -47,11 +47,12 @@ services:
       dockerfile: Dockerfile
       target: runner
     command: ["node", "scripts/cbt-worker.cjs"]
+    network_mode: "service:app"
     environment:
       - CBT_WORKER_SECRET=${CBT_WORKER_SECRET}
-      - INTERNAL_APP_URL=http://nginx-proxy:80
+      - INTERNAL_APP_URL=http://127.0.0.1:3000
     depends_on:
-      - nginx-proxy
+      - app
     restart: always
 
   migrate:
@@ -71,15 +72,15 @@ services:
     command:
       - "postgres"
       - "-c"
-      - "max_connections=400"
+      - "max_connections=200"
       - "-c"
-      - "shared_buffers=4096MB"
+      - "shared_buffers=256MB"
       - "-c"
-      - "effective_cache_size=12288MB"
+      - "effective_cache_size=1024MB"
       - "-c"
-      - "work_mem=32MB"
+      - "work_mem=16MB"
       - "-c"
-      - "maintenance_work_mem=512MB"
+      - "maintenance_work_mem=128MB"
       - "-c"
       - "wal_buffers=16MB"
       - "-c"
@@ -99,7 +100,7 @@ services:
       resources:
         limits:
           cpus: '4.0'
-          memory: 6144M
+          memory: 1536M
     restart: always
 
 volumes:

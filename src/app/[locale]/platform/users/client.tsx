@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -44,6 +44,9 @@ import {
   Shield,
   Award,
   Trash2,
+  CheckCircle2,
+  Ban,
+  X,
 } from 'lucide-react';
 import {
   PlatformUserItem,
@@ -52,6 +55,9 @@ import {
   togglePlatformUserActive,
   resetPlatformUserPassword,
   deletePlatformUser,
+  bulkSetPlatformUsersActive,
+  bulkResetPlatformUsersPassword,
+  bulkDeletePlatformUsers,
 } from '@/lib/actions/platform';
 import { Role } from '@prisma/client';
 import { useDialog } from '@/context/DialogContext';
@@ -86,6 +92,9 @@ export function PlatformUsersClient({
   const [selectedRole, setSelectedRole] = useState<string>('ALL');
   const [loading, setLoading] = useState(false);
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkLoading, setBulkLoading] = useState(false);
+  const selectAllRef = useRef<HTMLInputElement>(null);
 
   // Create User Modal State
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -109,8 +118,41 @@ export function PlatformUsersClient({
   // Reset Password Modal State
   const [isResetOpen, setIsResetOpen] = useState(false);
   const [userToReset, setUserToReset] = useState<PlatformUserItem | null>(null);
+  const [bulkResetIds, setBulkResetIds] = useState<string[]>([]);
   const [newPassword, setNewPassword] = useState('');
   const [resetLoading, setResetLoading] = useState(false);
+
+  const selectableUsers = users.filter((u) => u.id !== currentUserId);
+  const allSelected =
+    selectableUsers.length > 0 && selectableUsers.every((u) => selectedIds.has(u.id));
+  const someSelected =
+    selectableUsers.some((u) => selectedIds.has(u.id)) && !allSelected;
+
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = someSelected;
+    }
+  }, [someSelected]);
+
+  const toggleSelectAll = () => {
+    if (allSelected) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(selectableUsers.map((u) => u.id)));
+    }
+  };
+
+  const toggleSelectUser = (userId: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(userId)) {
+        next.delete(userId);
+      } else {
+        next.add(userId);
+      }
+      return next;
+    });
+  };
 
   // Fetch with current filters
   const applyFilters = async (page = 1) => {
@@ -127,6 +169,7 @@ export function PlatformUsersClient({
       setTotalCount(res.totalCount);
       setTotalPages(res.totalPages);
       setCurrentPage(res.currentPage);
+      setSelectedIds(new Set());
     } catch (err: any) {
       console.error(err);
       await showAlert(err?.message || 'Gagal memuat data pengguna', { type: 'error' });
@@ -185,22 +228,133 @@ export function PlatformUsersClient({
 
   const handleResetPasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!userToReset) return;
+    if (!userToReset && bulkResetIds.length === 0) return;
     setResetLoading(true);
     try {
-      await resetPlatformUserPassword(userToReset.id, newPassword);
-      await showAlert(
-        `Kata sandi untuk ${userToReset.name} berhasil diatur ulang. Pengguna diwajibkan mengganti kata sandi saat login berikutnya.`,
-        { type: 'success' }
-      );
+      if (bulkResetIds.length > 0) {
+        const res = await bulkResetPlatformUsersPassword(bulkResetIds, newPassword);
+        await showAlert(
+          `Kata sandi untuk ${res.updatedCount} pengguna berhasil diatur ulang. Pengguna diwajibkan mengganti kata sandi saat login berikutnya.`,
+          { type: 'success' }
+        );
+        setSelectedIds(new Set());
+        setBulkResetIds([]);
+      } else if (userToReset) {
+        await resetPlatformUserPassword(userToReset.id, newPassword);
+        await showAlert(
+          `Kata sandi untuk ${userToReset.name} berhasil diatur ulang. Pengguna diwajibkan mengganti kata sandi saat login berikutnya.`,
+          { type: 'success' }
+        );
+        setUserToReset(null);
+      }
       setIsResetOpen(false);
-      setUserToReset(null);
       setNewPassword('');
     } catch (err: any) {
       console.error(err);
       await showAlert(err?.message || 'Gagal mengatur ulang kata sandi', { type: 'error' });
     } finally {
       setResetLoading(false);
+    }
+  };
+
+  const handleBulkSetActive = async (isActive: boolean) => {
+    const targetIds = Array.from(selectedIds);
+    if (targetIds.length === 0) return;
+
+    const actionLabel = isActive ? 'mengaktifkan' : 'menonaktifkan (suspend)';
+    const confirmed = await showConfirm(
+      `Apakah Anda yakin ingin ${actionLabel} ${targetIds.length} pengguna yang dipilih?`,
+      {
+        title: isActive ? 'Aktifkan Pengguna Terpilih' : 'Suspend Pengguna Terpilih',
+        confirmText: isActive ? 'Ya, Aktifkan' : 'Ya, Suspend',
+        cancelText: 'Batal',
+        type: isActive ? 'info' : 'warning',
+      }
+    );
+    if (!confirmed) return;
+
+    setBulkLoading(true);
+    try {
+      const res = await bulkSetPlatformUsersActive(targetIds, isActive);
+      const idSet = new Set(targetIds);
+      setUsers((prev) =>
+        prev.map((u) => (idSet.has(u.id) ? { ...u, isActive: res.isActive } : u))
+      );
+      setSelectedIds(new Set());
+      await showAlert(
+        `Status ${res.updatedCount} akun berhasil diubah menjadi ${res.isActive ? 'Aktif' : 'Non-Aktif'}.`,
+        { type: 'success' }
+      );
+    } catch (err: any) {
+      console.error(err);
+      await showAlert(err?.message || 'Gagal mengubah status pengguna terpilih', { type: 'error' });
+    } finally {
+      setBulkLoading(false);
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    const targetIds = Array.from(selectedIds);
+    if (targetIds.length === 0) return;
+
+    const confirmed = await showConfirm(
+      `Apakah Anda yakin ingin menghapus ${targetIds.length} akun pengguna yang dipilih secara permanen? Seluruh riwayat dan data terkait akun tersebut akan dihapus dari sistem. Tindakan ini tidak dapat dibatalkan.`,
+      {
+        title: 'Hapus Pengguna Terpilih',
+        confirmText: `Ya, Hapus ${targetIds.length} Akun`,
+        cancelText: 'Batal',
+        type: 'error',
+        confirmVariant: 'destructive',
+      }
+    );
+    if (!confirmed) return;
+
+    setBulkLoading(true);
+    try {
+      const res = await bulkDeletePlatformUsers(targetIds, false);
+
+      if (!res.success) {
+        if (res.requiresForce) {
+          const forceConfirmed = await showConfirm(
+            `${res.error}\n\nApakah Anda yakin ingin tetap menghapus akun-akun tersebut beserta seluruh kelas yang diampunya secara permanen?`,
+            {
+              title: 'Konfirmasi Hapus Pengguna & Kelas',
+              confirmText: 'Hapus Pengguna & Kelas',
+              cancelText: 'Batal',
+              type: 'error',
+              confirmVariant: 'destructive',
+            }
+          );
+          if (!forceConfirmed) return;
+
+          const forceRes = await bulkDeletePlatformUsers(targetIds, true);
+          if (!forceRes.success) {
+            await showAlert(forceRes.error || 'Gagal menghapus pengguna terpilih.', { type: 'error' });
+            return;
+          }
+
+          const idSet = new Set(targetIds);
+          setUsers((prev) => prev.filter((u) => !idSet.has(u.id)));
+          setTotalCount((prev) => Math.max(0, prev - (forceRes.deletedCount ?? targetIds.length)));
+          setSelectedIds(new Set());
+          await showAlert(forceRes.message || 'Pengguna terpilih berhasil dihapus permanen.', { type: 'success' });
+          return;
+        }
+
+        await showAlert(res.error || 'Gagal menghapus pengguna terpilih.', { type: 'error' });
+        return;
+      }
+
+      const idSet = new Set(targetIds);
+      setUsers((prev) => prev.filter((u) => !idSet.has(u.id)));
+      setTotalCount((prev) => Math.max(0, prev - (res.deletedCount ?? targetIds.length)));
+      setSelectedIds(new Set());
+      await showAlert(res.message || 'Pengguna terpilih berhasil dihapus permanen.', { type: 'success' });
+    } catch (err: any) {
+      console.error(err);
+      await showAlert(err?.message || 'Gagal menghapus pengguna terpilih.', { type: 'error' });
+    } finally {
+      setBulkLoading(false);
     }
   };
 
@@ -392,12 +546,110 @@ export function PlatformUsersClient({
         </CardContent>
       </Card>
 
+      {/* Bulk Action Bar */}
+      {selectedIds.size > 0 && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-[#cddde9] bg-[#f2f6fa] px-4 py-3">
+          <div className="flex items-center gap-2.5">
+            <span className="inline-flex items-center rounded-md bg-[#002446] px-2.5 py-0.5 text-xs font-semibold text-white">
+              {selectedIds.size} dipilih
+            </span>
+            <span className="text-xs text-gray-600">
+              Pilih aksi massal untuk pengguna yang ditandai.
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={bulkLoading}
+              onClick={() => {
+                setUserToReset(null);
+                setBulkResetIds(Array.from(selectedIds));
+                setIsResetOpen(true);
+              }}
+              className="h-8 text-xs bg-white text-gray-700 border-gray-200 hover:bg-gray-100 flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-[#002446]"
+            >
+              <KeyRound className="h-3.5 w-3.5 text-[#FF8928]" />
+              Reset Sandi
+            </Button>
+
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={bulkLoading}
+              onClick={() => handleBulkSetActive(true)}
+              className="h-8 text-xs bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50 flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-emerald-600"
+            >
+              {bulkLoading ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <CheckCircle2 className="h-3.5 w-3.5" />
+              )}
+              Aktifkan
+            </Button>
+
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={bulkLoading}
+              onClick={() => handleBulkSetActive(false)}
+              className="h-8 text-xs bg-white text-amber-700 border-amber-200 hover:bg-amber-50 flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-amber-600"
+            >
+              {bulkLoading ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Ban className="h-3.5 w-3.5" />
+              )}
+              Suspend
+            </Button>
+
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={bulkLoading}
+              onClick={handleBulkDelete}
+              className="h-8 text-xs bg-white text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700 flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-red-500"
+            >
+              {bulkLoading ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Trash2 className="h-3.5 w-3.5" />
+              )}
+              Hapus
+            </Button>
+
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={bulkLoading}
+              onClick={() => setSelectedIds(new Set())}
+              className="h-8 text-xs text-gray-500 hover:text-gray-800 flex items-center gap-1 focus-visible:ring-2 focus-visible:ring-[#002446]"
+            >
+              <X className="h-3.5 w-3.5" />
+              Batal
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* Users Table */}
       <Card className="shadow-sm">
         <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow className="bg-gray-50/80">
+                <TableHead className="w-10 pl-4">
+                  <input
+                    ref={selectAllRef}
+                    type="checkbox"
+                    checked={allSelected}
+                    onChange={toggleSelectAll}
+                    disabled={loading || selectableUsers.length === 0}
+                    aria-label="Pilih semua pengguna di halaman ini"
+                    className="h-4 w-4 rounded border-gray-300 text-[#002446] accent-[#002446] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-[#002446] focus-visible:ring-offset-1"
+                  />
+                </TableHead>
                 <TableHead className="font-semibold text-[#002446]">Pengguna</TableHead>
                 <TableHead className="font-semibold text-[#002446]">Peran</TableHead>
                 <TableHead className="font-semibold text-[#002446]">Institusi Sekolah</TableHead>
@@ -409,20 +661,37 @@ export function PlatformUsersClient({
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-12 text-gray-500">
+                  <TableCell colSpan={7} className="text-center py-12 text-gray-500">
                     <Loader2 className="h-6 w-6 animate-spin mx-auto mb-2 text-[#002446]" />
                     Memuat data pengguna...
                   </TableCell>
                 </TableRow>
               ) : users.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-12 text-gray-500">
+                  <TableCell colSpan={7} className="text-center py-12 text-gray-500">
                     Tidak ditemukan pengguna yang sesuai dengan kriteria filter.
                   </TableCell>
                 </TableRow>
               ) : (
-                users.map((user) => (
-                  <TableRow key={user.id} className="hover:bg-gray-50/50">
+                users.map((user) => {
+                  const isSelf = user.id === currentUserId;
+                  const isSelected = selectedIds.has(user.id);
+                  return (
+                  <TableRow
+                    key={user.id}
+                    className={isSelected ? 'bg-[#f2f6fa]/70 hover:bg-[#f2f6fa]' : 'hover:bg-gray-50/50'}
+                  >
+                    <TableCell className="w-10 pl-4">
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => toggleSelectUser(user.id)}
+                        disabled={isSelf || bulkLoading}
+                        aria-label={`Pilih ${user.name}`}
+                        title={isSelf ? 'Akun aktif Anda saat ini tidak dapat dipilih' : `Pilih ${user.name}`}
+                        className="h-4 w-4 rounded border-gray-300 text-[#002446] accent-[#002446] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-[#002446] focus-visible:ring-offset-1"
+                      />
+                    </TableCell>
                     <TableCell>
                       <div className="font-semibold text-sm text-[#002446]">{user.name}</div>
                       <div className="text-xs text-gray-500 font-mono">{user.email}</div>
@@ -527,7 +796,8 @@ export function PlatformUsersClient({
                       </div>
                     </TableCell>
                   </TableRow>
-                ))
+                  );
+                })
               )}
             </TableBody>
           </Table>
@@ -691,27 +961,47 @@ export function PlatformUsersClient({
       </Dialog>
 
       {/* Modal Reset Kata Sandi */}
-      <Dialog open={isResetOpen} onOpenChange={setIsResetOpen}>
+      <Dialog
+        open={isResetOpen}
+        onOpenChange={(open) => {
+          setIsResetOpen(open);
+          if (!open) {
+            setUserToReset(null);
+            setBulkResetIds([]);
+            setNewPassword('');
+          }
+        }}
+      >
         <DialogContent className="sm:max-w-md">
           <form onSubmit={handleResetPasswordSubmit}>
             <DialogHeader>
               <DialogTitle className="text-xl font-bold text-[#002446] flex items-center gap-2">
                 <KeyRound className="h-5 w-5 text-[#FF8928]" />
-                Atur Ulang Kata Sandi
+                {bulkResetIds.length > 0
+                  ? `Atur Ulang Kata Sandi (${bulkResetIds.length} Pengguna)`
+                  : 'Atur Ulang Kata Sandi'}
               </DialogTitle>
             </DialogHeader>
 
             <div className="space-y-4 py-4">
-              <div className="p-3 bg-gray-50 rounded-lg text-xs text-gray-600 space-y-1">
-                <div>
-                  Pengguna:{' '}
-                  <span className="font-semibold text-gray-800">{userToReset?.name}</span>
+              {bulkResetIds.length > 0 ? (
+                <div className="p-3 bg-[#f2f6fa] border border-[#cddde9] rounded-lg text-xs text-gray-700">
+                  Kata sandi baru akan diterapkan ke{' '}
+                  <span className="font-semibold text-[#002446]">{bulkResetIds.length} pengguna</span>{' '}
+                  yang dipilih sekaligus.
                 </div>
-                <div>
-                  Email:{' '}
-                  <span className="font-mono text-gray-800">{userToReset?.email}</span>
+              ) : (
+                <div className="p-3 bg-gray-50 rounded-lg text-xs text-gray-600 space-y-1">
+                  <div>
+                    Pengguna:{' '}
+                    <span className="font-semibold text-gray-800">{userToReset?.name}</span>
+                  </div>
+                  <div>
+                    Email:{' '}
+                    <span className="font-mono text-gray-800">{userToReset?.email}</span>
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="space-y-1.5">
                 <Label htmlFor="rPassword">Kata Sandi Baru</Label>
@@ -736,6 +1026,7 @@ export function PlatformUsersClient({
                 onClick={() => {
                   setIsResetOpen(false);
                   setUserToReset(null);
+                  setBulkResetIds([]);
                   setNewPassword('');
                 }}
               >
