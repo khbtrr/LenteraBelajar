@@ -1,4 +1,5 @@
 import 'server-only';
+import { cache } from 'react';
 import { hashSync, compareSync } from 'bcryptjs';
 import { auth } from '@/lib/auth';
 import { redirect } from 'next/navigation';
@@ -15,7 +16,7 @@ export function verifyPassword(password: string, hash: string): boolean {
   return compareSync(password, hash);
 }
 
-export async function getServerSession(options: { allowPasswordChange?: boolean } = {}) {
+const resolveServerSession = cache(async (allowPasswordChange: boolean) => {
   const session = await auth();
   if (!session?.user) return null;
   const account = await db.user.findUnique({
@@ -23,11 +24,12 @@ export async function getServerSession(options: { allowPasswordChange?: boolean 
     select: {
       id: true, name: true, email: true, role: true, schoolId: true, isActive: true,
       mustChangePassword: true, sessionVersion: true, locale: true, tourCompletedAt: true,
+      school: { select: { id: true, isActive: true } },
       assignedSchools: { select: { schoolId: true } },
     },
   });
   if (!account?.isActive || session.user.sessionVersion !== account.sessionVersion) return null;
-  if (account.mustChangePassword && !options.allowPasswordChange) return null;
+  if (account.mustChangePassword && !allowPasswordChange) return null;
   let requestedSchool: string | undefined;
   try {
     requestedSchool = (await cookies()).get('active_school_id')?.value;
@@ -51,17 +53,22 @@ export async function getServerSession(options: { allowPasswordChange?: boolean 
   const assignedSchoolIds = account.assignedSchools.map((assignment) => assignment.schoolId);
   const allowed = [account.schoolId, ...assignedSchoolIds].filter((id): id is string => Boolean(id));
   let schoolId: string | null = account.schoolId ?? assignedSchoolIds[0] ?? null;
-  if (requestedSchool && (account.role === 'SUPER_ADMIN' || allowed.includes(requestedSchool))) {
+  let schoolVerifiedActive =
+    Boolean(schoolId && account.school && account.school.id === schoolId && account.school.isActive);
+
+  if (requestedSchool && requestedSchool !== schoolId && (account.role === 'SUPER_ADMIN' || allowed.includes(requestedSchool))) {
     const requestedValid = await db.school.findUnique({ where: { id: requestedSchool, isActive: true }, select: { id: true } });
     if (requestedValid) {
       schoolId = requestedSchool;
+      schoolVerifiedActive = true;
     }
   }
   if (!schoolId && account.role === 'SUPER_ADMIN') {
     schoolId = (await getIndukSchool({ id: true }))?.id ?? null;
+    schoolVerifiedActive = Boolean(schoolId);
   }
   if (!schoolId && account.role !== 'SUPER_ADMIN') return null;
-  if (schoolId && !await db.school.findUnique({ where: { id: schoolId, isActive: true }, select: { id: true } })) {
+  if (schoolId && !schoolVerifiedActive && !await db.school.findUnique({ where: { id: schoolId, isActive: true }, select: { id: true } })) {
     return null;
   }
   return { ...session, user: {
@@ -70,6 +77,10 @@ export async function getServerSession(options: { allowPasswordChange?: boolean 
     mustChangePassword: account.mustChangePassword, sessionVersion: account.sessionVersion, locale: account.locale,
     tourCompleted: Boolean(account.tourCompletedAt),
   } };
+});
+
+export async function getServerSession(options: { allowPasswordChange?: boolean } = {}) {
+  return resolveServerSession(Boolean(options.allowPasswordChange));
 }
 
 export async function getActiveSchoolId(): Promise<string | null> {

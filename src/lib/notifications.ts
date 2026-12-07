@@ -13,6 +13,21 @@ export async function getUserNotifications() {
   });
 }
 
+export async function getNotificationSummary() {
+  const session = await requireAuth();
+  const [notifications, unreadCount] = await Promise.all([
+    db.notification.findMany({
+      where: { userId: session.user.id },
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+    }),
+    db.notification.count({
+      where: { userId: session.user.id, isRead: false },
+    }),
+  ]);
+  return { notifications, unreadCount };
+}
+
 export async function getAllUserNotifications(filter?: {
   category?: 'ALL' | 'UNREAD' | 'ASSIGNMENT_QUIZ' | 'GRADE' | 'ANNOUNCEMENT_FORUM';
 }) {

@@ -4,6 +4,7 @@ import { db } from '@/lib/db';
 import { requireAuth, requireRole, getActiveSchoolId } from '@/lib/auth-utils';
 import { revalidatePath } from 'next/cache';
 import { cookies, headers } from 'next/headers';
+import { invalidateIndukSchoolCache } from '@/lib/school';
 
 export async function getSchools() {
   await requireRole('SUPER_ADMIN');
@@ -37,6 +38,7 @@ export async function createSchool(data: {
     },
   });
 
+  invalidateIndukSchoolCache();
   revalidatePath('/[locale]/platform/schools', 'page');
   return school;
 }
@@ -52,6 +54,7 @@ export async function toggleSchoolActive(schoolId: string) {
     data: { isActive: !school.isActive },
   });
 
+  invalidateIndukSchoolCache();
   revalidatePath('/[locale]/platform/schools', 'page');
   return updated;
 }

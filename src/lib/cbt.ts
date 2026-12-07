@@ -1,5 +1,5 @@
 import 'server-only';
-import { randomInt } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { db } from '@/lib/db';
 import type { Prisma } from '@prisma/client';
 import { requireAuth } from '@/lib/auth-utils';
@@ -156,10 +156,18 @@ export async function saveQuizDraft(attemptId: string, answers: AnswerInput[]) {
       return { ...result, expired: true };
     }
     const valid = validateAnswers(readSnapshot(attempt.questionSnapshot), answers);
-    for (const answer of valid) await tx.quizAnswer.upsert({
-      where: { attemptId_questionId: { attemptId, questionId: answer.questionId } },
-      create: { attemptId, questionId: answer.questionId, answer: answer.answer }, update: { answer: answer.answer },
-    });
+    if (valid.length > 0) {
+      const ids = valid.map(() => randomUUID());
+      const questionIds = valid.map((a) => a.questionId);
+      const answerValues = valid.map((a) => a.answer);
+      await tx.$executeRaw`
+        INSERT INTO "QuizAnswer" ("id", "attemptId", "questionId", "answer")
+        SELECT u.id, ${attemptId}, u.question_id, u.answer
+        FROM unnest(${ids}::text[], ${questionIds}::text[], ${answerValues}::text[]) AS u(id, question_id, answer)
+        ON CONFLICT ("attemptId", "questionId")
+        DO UPDATE SET "answer" = EXCLUDED."answer"
+      `;
+    }
     return { success: true, expired: false, savedAt: new Date().toISOString() };
   });
 }
@@ -173,16 +181,45 @@ export async function finalizeSystemAttempt(attemptId: string, reason: 'TIMEOUT'
 
 export async function heartbeatQuiz(attemptId: string) {
   const session = await requireAuth();
-  return withAttempt(attemptId, async (tx, attempt) => {
-    if (attempt.userId !== session.user.id) throw new Error('Akses ditolak');
-    if (!attempt.submittedAt && (attemptEndAt(attempt)?.getTime() ?? Infinity) <= Date.now()) {
-      await finalizeLocked(tx, attempt, [], 'TIMEOUT');
-    } else if (!attempt.submittedAt) {
-      await tx.quizAttempt.update({ where: { id: attemptId }, data: { lastActiveAt: new Date() } });
-    }
-    const latest = await tx.quizAttempt.findUniqueOrThrow({ where: { id: attemptId }, include: attemptInclude });
-    return { ...finalResult(latest), endAt: attemptEndAt(latest)?.toISOString() ?? null, serverNow: new Date().toISOString() };
+  const light = await db.quizAttempt.findUnique({
+    where: { id: attemptId },
+    select: {
+      id: true,
+      quizId: true,
+      userId: true,
+      startedAt: true,
+      extraTimeMinutes: true,
+      submittedAt: true,
+      score: true,
+      isGraded: true,
+      isTerminated: true,
+      quiz: { select: { duration: true, deadline: true } },
+    },
   });
+  if (!light) throw new Error('Data pengerjaan tidak ditemukan');
+  if (light.userId !== session.user.id) throw new Error('Akses ditolak');
+
+  const endAt = attemptEndAt(light);
+  if (!light.submittedAt && (endAt?.getTime() ?? Infinity) <= Date.now()) {
+    return withAttempt(attemptId, async (tx, attempt) => {
+      if (attempt.userId !== session.user.id) throw new Error('Akses ditolak');
+      if (!attempt.submittedAt && (attemptEndAt(attempt)?.getTime() ?? Infinity) <= Date.now()) {
+        const result = await finalizeLocked(tx, attempt, [], 'TIMEOUT');
+        return { ...result, endAt: attemptEndAt(attempt)?.toISOString() ?? null, serverNow: new Date().toISOString() };
+      }
+      return { ...finalResult(attempt), endAt: attemptEndAt(attempt)?.toISOString() ?? null, serverNow: new Date().toISOString() };
+    });
+  }
+
+  if (!light.submittedAt) {
+    await db.quizAttempt.update({ where: { id: attemptId }, data: { lastActiveAt: new Date() } });
+  }
+
+  return {
+    ...finalResult(light),
+    endAt: endAt?.toISOString() ?? null,
+    serverNow: new Date().toISOString(),
+  };
 }
 
 export async function gradeEssay(answerId: string, score: number, teacherNote?: string) {

@@ -3,7 +3,7 @@ module.exports = {
     {
       name: 'lenterabelajar',
       script: '.next/standalone/server.js',
-      instances: Number(process.env.WEB_CONCURRENCY || 2),
+      instances: Number(process.env.WEB_CONCURRENCY || 4),
       exec_mode: 'cluster',
       autorestart: true,
       watch: false,
@@ -12,6 +12,7 @@ module.exports = {
         NODE_ENV: 'production',
         PORT: 3000,
         HOSTNAME: '127.0.0.1',
+        DB_POOL_MAX: process.env.DB_POOL_MAX || '25',
       },
     },
     {

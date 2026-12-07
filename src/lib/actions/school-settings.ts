@@ -8,6 +8,7 @@ import { assertFileReferences, bindFileReferences } from '@/lib/files';
 import { validatePassword } from '@/lib/password-policy';
 import { recordAuditLog } from '@/lib/audit-log';
 import { recordFailedPassword } from '@/lib/login-security';
+import { invalidateIndukSchoolCache } from '@/lib/school';
 
 export async function getSchoolSettings() {
   const session = await requireRole('ADMIN', 'SUPER_ADMIN');
@@ -90,6 +91,7 @@ export async function updateSchoolProfile(data: {
     },
   });
 
+  invalidateIndukSchoolCache();
   revalidatePath('/[locale]/admin/settings', 'page');
   revalidatePath('/[locale]/admin', 'layout');
   revalidatePath('/[locale]/teacher', 'layout');
@@ -118,6 +120,7 @@ export async function updateAcademicSettings(data: {
     },
   });
 
+  invalidateIndukSchoolCache();
   revalidatePath('/[locale]/admin/settings', 'page');
   return updatedSchool;
 }
@@ -148,6 +151,7 @@ export async function updateCbtSettings(data: {
     },
   });
 
+  invalidateIndukSchoolCache();
   revalidatePath('/[locale]/admin/settings', 'page');
   return updatedSchool;
 }
@@ -191,6 +195,7 @@ export async function updateAdminProfile(data: {
     },
   });
 
+  invalidateIndukSchoolCache();
   revalidatePath('/[locale]/admin/settings', 'page');
   return updatedUser;
 }
@@ -270,6 +275,7 @@ export async function updateAdminPassword(data: {
     details: 'Kata sandi administrator diperbarui melalui pengaturan sekolah',
   });
 
+  invalidateIndukSchoolCache();
   revalidatePath('/[locale]/admin/settings', 'page');
   return { success: true };
 }

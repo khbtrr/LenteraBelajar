@@ -4,6 +4,7 @@ import * as notifications from '@/lib/notifications';
 export type { UpcomingDeadlineItem } from '@/lib/notifications';
 
 export async function getUserNotifications() { return notifications.getUserNotifications(); }
+export async function getNotificationSummary() { return notifications.getNotificationSummary(); }
 export async function getAllUserNotifications(filter?: Parameters<typeof notifications.getAllUserNotifications>[0]) {
   return notifications.getAllUserNotifications(filter);
 }

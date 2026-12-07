@@ -106,9 +106,10 @@ export function ChatPanel({
     };
   }, [conversationId, t]);
 
-  // Polling for new messages every 5 seconds
+  // Polling for new messages every 10 seconds when tab is visible
   useEffect(() => {
     const interval = setInterval(async () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       if (!lastMessageTimestampRef.current || isLoading) return;
 
       try {
@@ -136,7 +137,7 @@ export function ChatPanel({
       } catch (err) {
         // Silently ignore polling error to avoid disrupting UX
       }
-    }, 5000);
+    }, 10000);
 
     return () => clearInterval(interval);
   }, [conversationId, isLoading]);

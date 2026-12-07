@@ -41,6 +41,8 @@ model School {
   schoolAnnouncements SchoolAnnouncement[]
   userAssignments     UserSchool[]
   calendarEvents      CalendarEvent[]
+
+  @@index([isActive, createdAt])
 }
 
 model User {
@@ -260,6 +262,7 @@ model CohortMember {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([cohortId, userId])
+  @@index([userId])
 }
 
 model Enrollment {
@@ -275,6 +278,7 @@ model Enrollment {
   cohort Cohort? @relation(fields: [cohortId], references: [id], onDelete: SetNull)
 
   @@unique([courseId, userId])
+  @@index([userId, createdAt])
 }
 
 enum EnrollmentMethod {
@@ -406,6 +410,8 @@ model QuizAttempt {
 
   @@index([quizId])
   @@index([userId])
+  @@index([quizId, userId, submittedAt, isVoided])
+  @@index([submittedAt, isVoided, startedAt])
 }
 
 model QuizAnswer {
@@ -509,6 +515,7 @@ model Notification {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([userId, isRead, createdAt])
 }
 
 model QuestionBankCategory {
@@ -823,6 +830,7 @@ model SchoolAnnouncement {
   author      User                  @relation(fields: [authorId], references: [id], onDelete: Cascade)
 
   @@index([schoolId])
+  @@index([schoolId, isActive, isPinned, createdAt])
   @@index([targetRole])
   @@index([priority])
   @@index([createdAt])

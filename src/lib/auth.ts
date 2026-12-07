@@ -79,8 +79,13 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           // Fallback if headers context is unavailable
         }
 
-        // 1. IP Rate Limiting: Max 10 requests per minute
-        const rateLimit = await checkSharedRateLimit(`login:${ipAddress}`, 10, 60 * 1000);
+        // 1. IP Rate Limiting: Default 10 requests/min (configurable via LOGIN_IP_RATE_LIMIT for school NAT/WiFi)
+        const ipRateLimitMax = Number(process.env.LOGIN_IP_RATE_LIMIT ?? 10);
+        const rateLimit = await checkSharedRateLimit(
+          `login:${ipAddress}`,
+          Number.isFinite(ipRateLimitMax) && ipRateLimitMax > 0 ? ipRateLimitMax : 10,
+          60 * 1000
+        );
         if (!rateLimit.success) {
           await recordAuditLog({
             action: 'LOGIN_FAILED',

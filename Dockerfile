@@ -48,6 +48,7 @@ COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/prisma.config.ts ./
 COPY --from=builder /app/package.json ./package.json
 COPY --from=builder --chown=nextjs:nodejs /app/scripts/cbt-worker.cjs ./scripts/cbt-worker.cjs
+COPY --from=builder --chown=nextjs:nodejs /app/scripts/cluster-server.cjs ./scripts/cluster-server.cjs
 
 # Setup uploads directory
 RUN mkdir -p /app/uploads && chown -R nextjs:nodejs /app/uploads
@@ -59,4 +60,4 @@ EXPOSE 3000
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 
-CMD ["node", "server.js"]
+CMD ["node", "scripts/cluster-server.cjs"]

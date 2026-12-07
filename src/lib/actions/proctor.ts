@@ -194,10 +194,15 @@ export async function getLiveProctorData(quizId: string): Promise<LiveProctorDat
   const enrolledStudents = quiz.module.course.enrollments.map((enr) => enr.user);
   const now = new Date();
 
+  const latestAttemptByUser = new Map<string, (typeof quiz.attempts)[number]>();
+  for (const attempt of quiz.attempts) {
+    if (!latestAttemptByUser.has(attempt.userId)) {
+      latestAttemptByUser.set(attempt.userId, attempt);
+    }
+  }
+
   const studentDataList: ProctorStudentData[] = enrolledStudents.map((student) => {
-    // Find latest attempt of this student
-    const studentAttempts = quiz.attempts.filter((a) => a.userId === student.id);
-    const latestAttempt = studentAttempts[0] || null;
+    const latestAttempt = latestAttemptByUser.get(student.id) || null;
 
     let status: 'NOT_STARTED' | 'IN_PROGRESS' | 'SUBMITTED' | 'TERMINATED' = 'NOT_STARTED';
     let isOnline = false;

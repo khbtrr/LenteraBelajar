@@ -14,8 +14,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
-  getUserNotifications,
-  getUnreadNotificationCount,
+  getNotificationSummary,
   markNotificationAsRead,
   markAllNotificationsAsRead,
 } from '@/lib/actions/notification';
@@ -41,10 +40,13 @@ export function NotificationDropdown() {
   const router = useRouter();
 
   const loadNotifications = async () => {
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+      return;
+    }
     try {
-      const list = await getUserNotifications();
-      setNotifications(list);
-      setUnreadCount(await getUnreadNotificationCount());
+      const summary = await getNotificationSummary();
+      setNotifications(summary.notifications);
+      setUnreadCount(summary.unreadCount);
     } catch {
       // ignore if unauthenticated
     }
@@ -52,8 +54,19 @@ export function NotificationDropdown() {
 
   useEffect(() => {
     loadNotifications();
-    const interval = setInterval(loadNotifications, 15000);
-    return () => clearInterval(interval);
+    // 60s base interval + 0-10s jitter to avoid synchronized polling spikes at 2,000+ users
+    const pollMs = 60_000 + Math.floor(Math.random() * 10_000);
+    const interval = setInterval(loadNotifications, pollMs);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        loadNotifications();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, []);
 
   const handleMarkAllRead = async () => {
