@@ -7,10 +7,10 @@ import {
 } from '@/lib/bk-assessment-scoring';
 import { buildPpdbTemplatePayload } from '@/lib/bk-ppdb-template';
 
-describe('BK Assessment PPDB Template & Scoring Engine', () => {
-  const template = buildPpdbTemplatePayload('PPDB 2027');
+describe('BK Assessment SPMB Template & Scoring Engine', () => {
+  const template = buildPpdbTemplatePayload('SPMB 2027');
 
-  it('matches SMA Plus PGRI Cibinong PPDB instrument structure exactly (33 scored + 6 non-scored, max 132)', () => {
+  it('matches SMA Plus PGRI Cibinong SPMB instrument structure exactly (33 scored + 6 non-scored, max 132)', () => {
     expect(template.aspects).toHaveLength(6);
     expect(template.partAQuestions).toHaveLength(33);
     expect(template.partBQuestions).toHaveLength(6);
@@ -147,14 +147,14 @@ describe('BK Assessment PPDB Template & Scoring Engine', () => {
 
   it('detects potential duplicates by registrationNumber or name+originSchool', () => {
     const existing = [
-      { respondentName: 'Budi Santoso', originSchool: 'SMPN 1 Cibinong', registrationNumber: 'PPDB-001' },
+      { respondentName: 'Budi Santoso', originSchool: 'SMPN 1 Cibinong', registrationNumber: 'SPMB-001' },
     ];
 
     expect(
       isDuplicateCandidate(existing, {
         respondentName: 'Budi S.',
         originSchool: 'SMP Lain',
-        registrationNumber: 'ppdb-001',
+        registrationNumber: 'spmb-001',
       })
     ).toBe(true);
 

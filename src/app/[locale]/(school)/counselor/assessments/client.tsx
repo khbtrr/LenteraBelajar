@@ -74,11 +74,11 @@ export function CounselorAssessmentsClient({
 
   const [isNewOpen, setIsNewOpen] = useState(false);
   const [newTitle, setNewTitle] = useState('');
-  const [newPeriod, setNewPeriod] = useState('PPDB 2027');
+  const [newPeriod, setNewPeriod] = useState('SPMB 2027');
   const [newMode, setNewMode] = useState<BkAccessMode>('PUBLIC');
 
   const [isTemplateOpen, setIsTemplateOpen] = useState(false);
-  const [templatePeriod, setTemplatePeriod] = useState('PPDB 2027');
+  const [templatePeriod, setTemplatePeriod] = useState('SPMB 2027');
 
   async function handleCreateFromTemplate() {
     setBusyAction('template');
@@ -179,7 +179,7 @@ export function CounselorAssessmentsClient({
             Asesmen Non-Kognitif & Pemetaan BK
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400">
-            Kelola angket pemetaan awal PPDB dan instrumen asesmen BK berkala untuk perencanaan layanan dukungan siswa.
+            Kelola angket pemetaan awal SPMB dan instrumen asesmen BK berkala untuk perencanaan layanan dukungan murid.
           </p>
         </div>
 
@@ -191,7 +191,7 @@ export function CounselorAssessmentsClient({
             className="min-h-[44px] border-[#002446] text-[#002446] hover:bg-[#002446]/5 dark:border-slate-600 dark:text-slate-200"
           >
             <BookTemplate className="h-4 w-4 mr-2" />
-            Gunakan Template PPDB
+            Gunakan Template SPMB
           </Button>
           <Button
             type="button"
@@ -219,7 +219,7 @@ export function CounselorAssessmentsClient({
                 Belum ada instrumen asesmen BK
               </h2>
               <p className="text-sm text-slate-600 dark:text-slate-400">
-                Mulai cepat dengan template Instrumen Pemetaan Awal PPDB (33 pernyataan, 6 aspek, 6 pertanyaan dukungan belajar), atau buat instrumen kosong sesuai kebutuhan BK.
+                Mulai cepat dengan template Instrumen Pemetaan Awal SPMB (33 pernyataan, 6 aspek, 6 pertanyaan dukungan belajar), atau buat instrumen kosong sesuai kebutuhan BK.
               </p>
             </div>
             <div className="flex flex-wrap justify-center gap-3 pt-1">
@@ -229,7 +229,7 @@ export function CounselorAssessmentsClient({
                 className="min-h-[44px] bg-[#FF8928] hover:bg-[#ea580c] text-white font-semibold"
               >
                 <BookTemplate className="h-4 w-4 mr-2" />
-                Buat dari Template PPDB
+                Buat dari Template SPMB
               </Button>
               <Button
                 type="button"
@@ -253,7 +253,7 @@ export function CounselorAssessmentsClient({
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge className={st.className}>{st.text}</Badge>
                       <Badge variant="outline" className="text-xs">
-                        {item.accessMode === 'PUBLIC' ? 'Publik (PPDB / Tanpa Login)' : 'Internal (Siswa Login)'}
+                        {item.accessMode === 'PUBLIC' ? 'Publik (SPMB / Tanpa Login)' : 'Internal (Murid Login)'}
                       </Badge>
                       {item.periodLabel && (
                         <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -354,23 +354,23 @@ export function CounselorAssessmentsClient({
         </div>
       )}
 
-      {/* Dialog Template PPDB */}
+      {/* Dialog Template SPMB */}
       <Dialog open={isTemplateOpen} onOpenChange={setIsTemplateOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Buat dari Template PPDB SMA Plus PGRI Cibinong</DialogTitle>
+            <DialogTitle>Buat dari Template SPMB SMA Plus PGRI Cibinong</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 py-2 text-sm text-slate-600 dark:text-slate-300">
             <p>
               Template ini langsung menyiapkan 33 pernyataan Bagian A (6 aspek, skala 1-4, skor maksimal 132), 6 pertanyaan reflektif Bagian B (tanpa skor), panduan pengisian, dan 4 kategori rentang skor.
             </p>
             <div className="space-y-1.5">
-              <Label htmlFor="template-period">Label Periode / Tahun PPDB</Label>
+              <Label htmlFor="template-period">Label Periode / Tahun SPMB</Label>
               <Input
                 id="template-period"
                 value={templatePeriod}
                 onChange={(e) => setTemplatePeriod(e.target.value)}
-                placeholder="Contoh: PPDB 2027"
+                placeholder="Contoh: SPMB 2027"
               />
             </div>
           </div>
@@ -422,8 +422,8 @@ export function CounselorAssessmentsClient({
                 onChange={(e) => setNewMode(e.target.value as BkAccessMode)}
                 className="w-full min-h-[42px] rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm"
               >
-                <option value="PUBLIC">Publik (Calon Siswa PPDB / Tanpa Login)</option>
-                <option value="INTERNAL">Internal (Siswa Aktif Login)</option>
+                <option value="PUBLIC">Publik (Calon Murid SPMB / Tanpa Login)</option>
+                <option value="INTERNAL">Internal (Murid Aktif Login)</option>
               </select>
             </div>
           </div>

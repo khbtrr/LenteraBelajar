@@ -223,7 +223,7 @@ export function BkRecapClient({
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari nama calon siswa, asal SMP, atau nomor pendaftaran..."
+            placeholder="Cari nama calon murid, asal SMP, atau nomor pendaftaran..."
             className="pl-9 min-h-[42px]"
           />
         </div>
@@ -361,7 +361,7 @@ export function BkRecapClient({
                             type="button"
                             variant="outline"
                             size="sm"
-                            title="Tautkan ke akun siswa LenteraBelajar"
+                            title="Tautkan ke akun murid LenteraBelajar"
                             onClick={() => {
                               setLinkingSub(sub);
                               setSelectedUserId(sub.userId ?? '');
@@ -381,11 +381,11 @@ export function BkRecapClient({
         </div>
       </Card>
 
-      {/* Dialog Tautkan ke Akun Siswa */}
+      {/* Dialog Tautkan ke Akun Murid */}
       <Dialog open={Boolean(linkingSub)} onOpenChange={(open) => !open && setLinkingSub(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Tautkan Hasil PPDB ke Akun Siswa</DialogTitle>
+            <DialogTitle>Tautkan Hasil SPMB ke Akun Murid</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 py-2 text-sm">
             <p className="text-slate-600 dark:text-slate-300">
@@ -394,14 +394,14 @@ export function BkRecapClient({
             <Input
               value={studentSearch}
               onChange={(e) => setStudentSearch(e.target.value)}
-              placeholder="Cari nama siswa atau NIS..."
+              placeholder="Cari nama murid atau NIS..."
             />
             <select
               value={selectedUserId}
               onChange={(e) => setSelectedUserId(e.target.value)}
               className="w-full min-h-[42px] rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm"
             >
-              <option value="">Tidak ditautkan ke akun siswa</option>
+              <option value="">Tidak ditautkan ke akun murid</option>
               {filteredStudents.map((st) => (
                 <option key={st.id} value={st.id}>
                   {st.name} {st.nis ? `(NIS: ${st.nis})` : ''} - {st.email}

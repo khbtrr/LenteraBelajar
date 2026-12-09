@@ -74,7 +74,7 @@ export const PPDB_TEMPLATE_SCORE_BANDS = [
     maxScore: 52,
     isPercentage: false,
     label: 'Perlu banyak bimbingan',
-    description: 'Siswa masih membutuhkan pendampingan dalam mengembangkan kebiasaan dan perilaku positif.',
+    description: 'Murid masih membutuhkan pendampingan dalam mengembangkan kebiasaan dan perilaku positif.',
     colorToken: 'rose',
   },
   {
@@ -82,7 +82,7 @@ export const PPDB_TEMPLATE_SCORE_BANDS = [
     maxScore: 79,
     isPercentage: false,
     label: 'Perlu pengembangan',
-    description: 'Siswa sudah menunjukkan beberapa kebiasaan positif, tetapi masih ada hal yang perlu ditingkatkan.',
+    description: 'Murid sudah menunjukkan beberapa kebiasaan positif, tetapi masih ada hal yang perlu ditingkatkan.',
     colorToken: 'amber',
   },
   {
@@ -90,7 +90,7 @@ export const PPDB_TEMPLATE_SCORE_BANDS = [
     maxScore: 105,
     isPercentage: false,
     label: 'Berkembang dengan baik',
-    description: 'Siswa sudah menunjukkan banyak kebiasaan positif dan perlu terus mempertahankannya.',
+    description: 'Murid sudah menunjukkan banyak kebiasaan positif dan perlu terus mempertahankannya.',
     colorToken: 'sky',
   },
   {
@@ -98,22 +98,22 @@ export const PPDB_TEMPLATE_SCORE_BANDS = [
     maxScore: 132,
     isPercentage: false,
     label: 'Sangat baik',
-    description: 'Siswa menunjukkan banyak kebiasaan positif yang sudah berkembang dengan baik.',
+    description: 'Murid menunjukkan banyak kebiasaan positif yang sudah berkembang dengan baik.',
     colorToken: 'emerald',
   },
 ];
 
-export function buildPpdbTemplatePayload(periodLabel = 'PPDB 2027') {
+export function buildPpdbTemplatePayload(periodLabel = 'SPMB 2027') {
   return {
-    title: `Instrumen Asesmen Awal Calon Peserta Didik Baru (${periodLabel})`,
+    title: `Instrumen Asesmen Awal Calon Murid Baru (${periodLabel})`,
     periodLabel,
     accessMode: 'PUBLIC' as const,
     purposeText:
-      'Memetakan kebiasaan dan kebutuhan dukungan calon peserta didik sebagai dasar layanan BK dan persiapan dukungan sekolah.',
+      'Memetakan kebiasaan dan kebutuhan dukungan calon murid sebagai dasar layanan BK dan persiapan dukungan sekolah.',
     usageDisclaimer:
-      'Instrumen ini merupakan pemetaan awal, bukan tes psikologi atau diagnosis, bukan alat ukur kenakalan yang tervalidasi, dan bukan dasar tunggal untuk menerima atau menolak calon siswa.',
+      'Instrumen ini merupakan pemetaan awal, bukan tes psikologi atau diagnosis, bukan alat ukur kenakalan yang tervalidasi, dan bukan dasar tunggal untuk menerima atau menolak calon murid.',
     instructionsText:
-      'Baca setiap pernyataan, lalu pilih tingkat kesesuaiannya dengan keadaan dan kebiasaan diri Anda. Jawablah berdasarkan keadaan yang paling sering Anda alami, bukan berdasarkan jawaban yang dianggap paling baik. Tidak ada siswa yang harus selalu sempurna; jawaban jujur membantu sekolah memahami dukungan yang mungkin diperlukan.',
+      'Baca setiap pernyataan, lalu pilih tingkat kesesuaiannya dengan keadaan dan kebiasaan diri Anda. Jawablah berdasarkan keadaan yang paling sering Anda alami, bukan berdasarkan jawaban yang dianggap paling baik. Tidak ada murid yang harus selalu sempurna; jawaban jujur membantu sekolah memahami dukungan yang mungkin diperlukan.',
     scaleLegendText: '1 = Sangat Tidak Sesuai | 2 = Kurang Sesuai | 3 = Sesuai | 4 = Sangat Sesuai',
     followUpPolicyText:
       'Hasil digunakan sebagai pemetaan awal untuk percakapan dan perencanaan dukungan BK, bukan sebagai label karakter atau dasar tunggal keputusan penerimaan.',

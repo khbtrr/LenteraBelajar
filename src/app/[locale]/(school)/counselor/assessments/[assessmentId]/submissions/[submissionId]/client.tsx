@@ -137,7 +137,7 @@ export function BkSubmissionDetailClient({
         </CardHeader>
         <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
           <div>
-            <p className="text-xs text-slate-500">Nama Calon Siswa / Responden</p>
+            <p className="text-xs text-slate-500">Nama Calon Murid / Responden</p>
             <p className="font-semibold text-slate-900 dark:text-white mt-0.5">{submission.respondentName}</p>
           </div>
           <div>
@@ -311,7 +311,7 @@ export function BkSubmissionDetailClient({
               rows={3}
               value={overallNote}
               onChange={(e) => setOverallNote(e.target.value)}
-              placeholder="Tuliskan ringkasan rekomendasi layanan BK untuk calon siswa ini..."
+              placeholder="Tuliskan ringkasan rekomendasi layanan BK untuk calon murid ini..."
               className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
             />
           </div>

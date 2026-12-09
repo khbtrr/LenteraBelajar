@@ -85,9 +85,9 @@ export async function listBkAssessments() {
   });
 }
 
-export async function createBkAssessmentFromPpdbTemplate(periodLabel = 'PPDB 2027') {
+export async function createBkAssessmentFromPpdbTemplate(periodLabel = 'SPMB 2027') {
   const { session, schoolId } = await requireBkManager();
-  const template = buildPpdbTemplatePayload(periodLabel.trim() || 'PPDB 2027');
+  const template = buildPpdbTemplatePayload(periodLabel.trim() || 'SPMB 2027');
   const slug = slugifyAssessmentTitle(`pemetaan-awal-${template.periodLabel}`);
 
   const created = await db.$transaction(async (tx) => {
@@ -782,7 +782,7 @@ export async function linkBkSubmissionToUser(submissionId: string, userId: strin
       where: { id: userId, schoolId, role: 'STUDENT' },
       select: { id: true },
     });
-    if (!student) throw new Error('Akun siswa tidak ditemukan di sekolah ini');
+    if (!student) throw new Error('Akun murid tidak ditemukan di sekolah ini');
   }
 
   await db.bkAssessmentSubmission.update({
@@ -797,7 +797,7 @@ export async function linkBkSubmissionToUser(submissionId: string, userId: strin
 export async function listStudentBkAssessments() {
   const session = await requireAuth();
   if (session.user.role !== 'STUDENT' || !session.user.schoolId) {
-    throw new Error('Akses khusus siswa');
+    throw new Error('Akses khusus murid');
   }
 
   const memberships = await db.cohortMember.findMany({
@@ -833,7 +833,7 @@ export async function listStudentBkAssessments() {
 export async function getStudentBkAssessmentForRun(assessmentId: string) {
   const session = await requireAuth();
   if (session.user.role !== 'STUDENT' || !session.user.schoolId) {
-    throw new Error('Akses khusus siswa');
+    throw new Error('Akses khusus murid');
   }
 
   const assessment = await db.bkAssessment.findUnique({
@@ -875,7 +875,7 @@ export async function submitInternalBkAssessment(
 ) {
   const session = await requireAuth();
   if (session.user.role !== 'STUDENT' || !session.user.schoolId) {
-    throw new Error('Akses khusus siswa');
+    throw new Error('Akses khusus murid');
   }
 
   const assessment = await db.bkAssessment.findUnique({
@@ -989,7 +989,7 @@ export async function submitInternalBkAssessment(
 }
 
 export async function createBkAssessmentFromPpdbTemplateSafe(periodLabel?: string) {
-  return safeAction(() => createBkAssessmentFromPpdbTemplate(periodLabel), 'Gagal membuat instrumen dari template PPDB.');
+  return safeAction(() => createBkAssessmentFromPpdbTemplate(periodLabel), 'Gagal membuat instrumen dari template SPMB.');
 }
 
 export async function createBlankBkAssessmentSafe(data: Parameters<typeof createBlankBkAssessment>[0]) {
@@ -1026,7 +1026,7 @@ export async function saveBkSubmissionReviewSafe(
 }
 
 export async function linkBkSubmissionToUserSafe(submissionId: string, userId: string | null) {
-  return safeAction(() => linkBkSubmissionToUser(submissionId, userId), 'Gagal menautkan akun siswa.');
+  return safeAction(() => linkBkSubmissionToUser(submissionId, userId), 'Gagal menautkan akun murid.');
 }
 
 export async function submitInternalBkAssessmentSafe(

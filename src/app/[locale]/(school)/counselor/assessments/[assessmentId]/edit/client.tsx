@@ -382,7 +382,7 @@ export function BkAssessmentEditorClient({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="ed-period">Label Periode (mis. PPDB 2027)</Label>
+                <Label htmlFor="ed-period">Label Periode (mis. SPMB 2027)</Label>
                 <Input id="ed-period" value={periodLabel} onChange={(e) => setPeriodLabel(e.target.value)} />
               </div>
 
@@ -426,8 +426,8 @@ export function BkAssessmentEditorClient({
                   onChange={(e) => setAccessMode(e.target.value as BkAccessMode)}
                   className="w-full min-h-[40px] rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm"
                 >
-                  <option value="PUBLIC">Publik (PPDB / Tanpa Login)</option>
-                  <option value="INTERNAL">Internal (Siswa Aktif Login)</option>
+                  <option value="PUBLIC">Publik (SPMB / Tanpa Login)</option>
+                  <option value="INTERNAL">Internal (Murid Aktif Login)</option>
                 </select>
               </div>
 
@@ -450,7 +450,7 @@ export function BkAssessmentEditorClient({
                       <Input
                         value={accessCode}
                         onChange={(e) => setAccessCode(e.target.value)}
-                        placeholder="Contoh: PPDB2027"
+                        placeholder="Contoh: SPMB2027"
                         className="uppercase"
                       />
                     )}
@@ -485,14 +485,14 @@ export function BkAssessmentEditorClient({
                       checked={allowMultipleInternal}
                       onChange={(e) => setAllowMultipleInternal(e.target.checked)}
                     />
-                    Izinkan siswa mengisi lebih dari satu kali
+                    Izinkan murid mengisi lebih dari satu kali
                   </label>
                 )}
               </div>
 
               {accessMode === 'INTERNAL' && cohorts.length > 0 && (
                 <div className="md:col-span-2 space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                  <Label>Target Grup Kohort / Kelas (kosongkan jika untuk semua siswa di sekolah)</Label>
+                  <Label>Target Grup Kohort / Kelas (kosongkan jika untuk semua murid di sekolah)</Label>
                   <div className="flex flex-wrap gap-2">
                     {cohorts.map((cohort) => {
                       const active = selectedCohortIds.includes(cohort.id);
@@ -593,7 +593,7 @@ export function BkAssessmentEditorClient({
           </CardHeader>
           <CardContent className="space-y-3">
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Field standar PPDB menggunakan kunci <code>fullName</code>, <code>originSchool</code>, dan <code>registrationNumber</code> agar otomatis muncul di kolom Rekapitulasi Tab 4.
+              Field standar SPMB menggunakan kunci <code>fullName</code>, <code>originSchool</code>, dan <code>registrationNumber</code> agar otomatis muncul di kolom Rekapitulasi Tab 4.
             </p>
             {identityFields.map((field, idx) => (
               <div key={field.key} className="grid grid-cols-1 md:grid-cols-12 gap-2 items-end rounded-lg border border-slate-200 dark:border-slate-800 p-3">
