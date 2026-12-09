@@ -54,7 +54,7 @@ export async function getTeachersInSchool() {
   const session = await requireSchool();
   return db.user.findMany({
     where: {
-      role: Role.TEACHER,
+      role: { in: [Role.TEACHER, Role.COUNSELOR] },
       isActive: true,
       OR: [
         { schoolId: session.schoolId },
@@ -120,11 +120,11 @@ export async function createCourse(data: {
   teacherId?: string;
   isCrossSchool?: boolean;
 }) {
-  const session = await requireRole('TEACHER', 'ADMIN', 'SUPER_ADMIN');
+  const session = await requireRole('TEACHER', 'COUNSELOR', 'ADMIN', 'SUPER_ADMIN');
   const schoolId = session.user.schoolId;
   if (!schoolId) throw new Error('No school selected');
 
-  const teacherId = session.user.role === 'TEACHER' ? session.user.id : (data.teacherId || session.user.id);
+  const teacherId = (session.user.role === 'TEACHER' || session.user.role === 'COUNSELOR') ? session.user.id : (data.teacherId || session.user.id);
   await assertAcademicReferences(schoolId, { ...data, teacherId });
 
   const course = await db.course.create({
@@ -151,7 +151,7 @@ export async function requestCourse(data: {
   categoryId?: string;
   academicYearId: string;
 }) {
-  const session = await requireRole('TEACHER', 'ADMIN');
+  const session = await requireRole('TEACHER', 'COUNSELOR', 'ADMIN');
   const schoolId = session.user.schoolId;
   if (!schoolId) throw new Error('No school selected');
   await assertAcademicReferences(schoolId, data);
@@ -227,7 +227,7 @@ export async function reviewCourseRequest(requestId: string, action: 'APPROVE' |
     if (request.status !== CourseRequestStatus.PENDING) throw new Error('Pengajuan sudah diputuskan');
     let courseId: string | null = null;
     if (action === 'APPROVE') {
-      const teacher = await tx.user.findFirst({ where: { id: request.requesterId, role: 'TEACHER', isActive: true, OR: [{ schoolId }, { assignedSchools: { some: { schoolId } } }] } });
+      const teacher = await tx.user.findFirst({ where: { id: request.requesterId, role: { in: ['TEACHER', 'COUNSELOR'] }, isActive: true, OR: [{ schoolId }, { assignedSchools: { some: { schoolId } } }] } });
       const year = await tx.academicYear.findFirst({ where: { id: request.academicYearId, schoolId } });
       const category = request.categoryId ? await tx.category.findFirst({ where: { id: request.categoryId, schoolId } }) : true;
       if (!teacher || !year || !category) throw new Error('Relasi akademik pengajuan tidak valid');

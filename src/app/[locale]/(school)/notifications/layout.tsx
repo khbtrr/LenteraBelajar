@@ -24,6 +24,7 @@ import {
   MessageSquare,
   ShieldCheck,
   School,
+  ClipboardList,
 } from 'lucide-react';
 
 export default async function NotificationsLayout({
@@ -83,6 +84,17 @@ export default async function NotificationsLayout({
       { label: 'Leger Nilai Rombel', href: '/teacher/leger', icon: <FileSpreadsheet className="h-5 w-5" /> },
       { label: t('requestCourse'), href: '/teacher/request-course', icon: <PlusCircle className="h-5 w-5" /> },
       { label: 'Kalender & Jadwal', href: '/calendar', icon: <CalendarDays className="h-5 w-5" /> },
+    ];
+  } else if (role === 'COUNSELOR') {
+    title = tPortal('counselorTitle');
+    userRole = tRoles('COUNSELOR');
+    sidebarItems = [
+      { label: t('dashboard'), href: '/teacher/dashboard', icon: <LayoutDashboard className="h-5 w-5" /> },
+      { label: t('myCourses'), href: '/teacher/my-courses', icon: <BookOpen className="h-5 w-5" /> },
+      { label: t('bkAssessments'), href: '/counselor/assessments', icon: <ClipboardList className="h-5 w-5" /> },
+      { label: t('messages'), href: '/messages', icon: <MessageSquare className="h-5 w-5" /> },
+      { label: t('requestCourse'), href: '/teacher/request-course', icon: <PlusCircle className="h-5 w-5" /> },
+      { label: t('calendar'), href: '/calendar', icon: <CalendarDays className="h-5 w-5" /> },
     ];
   } else if (role === 'ADMIN') {
     title = 'Admin Sekolah';

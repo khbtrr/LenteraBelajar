@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
     }
 
     const role = session.user.role;
-    if (!['TEACHER', 'ADMIN', 'SUPER_ADMIN'].includes(role)) {
+    if (!['TEACHER', 'COUNSELOR', 'ADMIN', 'SUPER_ADMIN'].includes(role)) {
       return NextResponse.json(
         { error: 'Akses ditolak: Hanya pengajar dan administrator yang dapat melakukan migrasi.' },
         { status: 403 }
@@ -120,7 +120,7 @@ export async function POST(req: NextRequest) {
       }
 
       let teacherId = newCourse?.teacherId || session.user.id;
-      if (role === 'TEACHER') {
+      if (role === 'TEACHER' || role === 'COUNSELOR') {
         teacherId = session.user.id;
       }
 
@@ -171,7 +171,7 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      if (role === 'TEACHER' && existingCourse.teacherId !== session.user.id) {
+      if ((role === 'TEACHER' || role === 'COUNSELOR') && existingCourse.teacherId !== session.user.id) {
         return NextResponse.json(
           { error: 'Akses ditolak: Anda bukan pengajar untuk kursus ini.' },
           { status: 403 }

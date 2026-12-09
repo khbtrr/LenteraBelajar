@@ -9,7 +9,7 @@ import { assertFileReferences, bindFileReferences, bindRecentCourseAssets } from
 import { sanitizeRichText } from '@/lib/rich-text';
 
 export async function getQuestionBankByCategory(courseId: string) {
-  const session = await requireRole('TEACHER', 'ADMIN', 'SUPER_ADMIN');
+  const session = await requireRole('TEACHER', 'COUNSELOR', 'ADMIN', 'SUPER_ADMIN');
 
   const course = await db.course.findUnique({
     where: { id: courseId },

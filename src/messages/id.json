@@ -83,11 +83,13 @@
     "announcements": "Pengumuman Sekolah",
     "calendar": "Kalender Akademik",
     "achievements": "Prestasi & Lencana",
+    "bkAssessments": "Asesmen BK",
     "profile": "Profil Saya"
   },
   "portal": {
     "adminTitle": "Admin Sekolah",
     "teacherTitle": "Portal Guru",
+    "counselorTitle": "Layanan BK",
     "studentTitle": "Portal Siswa",
     "supervisorTitle": "Monitoring Sekolah",
     "platformTitle": "Platform Admin",
@@ -98,6 +100,7 @@
     "ADMIN": "Administrator",
     "SUPERVISOR": "Kepsek/Wakasek",
     "TEACHER": "Guru",
+    "COUNSELOR": "Guru BK",
     "STUDENT": "Siswa"
   },
   "profile": {
@@ -454,6 +457,7 @@
     "allRoles": "Semua Role",
     "roleTeacher": "Guru",
     "roleStudent": "Siswa",
+    "roleCounselor": "Guru BK",
     "roleSupervisor": "Kepsek/Wakasek",
     "roleAdmin": "Administrator",
     "statusActive": "Status: Aktif",

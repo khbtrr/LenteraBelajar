@@ -9,6 +9,7 @@ import { recordAuditLog } from '@/lib/audit-log';
 import { Role } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { Prisma } from '@prisma/client';
+import { safeAction } from '@/lib/action-result';
 
 const userSelect = {
   id: true, name: true, email: true, role: true, nis: true, nip: true, avatar: true,
@@ -105,6 +106,11 @@ function normalizeImportRole(rawRole?: string): Role {
     case 'GURU':
     case 'PENGAJAR':
       return Role.TEACHER;
+    case 'COUNSELOR':
+    case 'GURU_BK':
+    case 'BK':
+    case 'KONSELOR':
+      return Role.COUNSELOR;
     case 'SUPERVISOR':
     case 'PENGAWAS':
     case 'KEPALA_SEKOLAH':
@@ -371,7 +377,8 @@ export async function updateUser(
     }
   }
 
-  if (data.role !== user.role && user.role === Role.TEACHER) {
+  const isTeachingRole = (r: Role) => r === Role.TEACHER || r === Role.COUNSELOR;
+  if (data.role !== user.role && isTeachingRole(user.role) && !isTeachingRole(data.role)) {
     const teachingCoursesCount = await db.course.count({
       where: { teacherId: userId },
     });
@@ -523,4 +530,27 @@ export async function deleteUser(userId: string, hardDelete = false) {
     console.error('deleteUser error:', err);
     return { success: false, error: err?.message || 'Gagal menghapus pengguna.' };
   }
+}
+
+export async function createUserSafe(data: Parameters<typeof createUser>[0]) {
+  return safeAction(() => createUser(data), 'Gagal menambahkan pengguna.');
+}
+
+export async function updateUserSafe(
+  userId: string,
+  data: Parameters<typeof updateUser>[1]
+) {
+  return safeAction(() => updateUser(userId, data), 'Gagal memperbarui data pengguna.');
+}
+
+export async function bulkImportUsersSafe(usersList: Parameters<typeof bulkImportUsers>[0]) {
+  return safeAction(() => bulkImportUsers(usersList), 'Gagal mengimpor pengguna.');
+}
+
+export async function toggleUserActiveSafe(userId: string) {
+  return safeAction(() => toggleUserActive(userId), 'Gagal mengubah status pengguna.');
+}
+
+export async function resetUserPasswordSafe(userId: string) {
+  return safeAction(() => resetUserPassword(userId), 'Gagal mereset kata sandi pengguna.');
 }

@@ -5,7 +5,7 @@ import { routing } from '@/i18n/routing';
 
 const intlMiddleware = createIntlMiddleware(routing);
 
-const publicPaths = ['/login', '/api/auth'];
+const publicPaths = ['/login', '/api/auth', '/asesmen'];
 
 function isPublicPath(pathname: string): boolean {
   return publicPaths.some(
@@ -29,6 +29,7 @@ const roleHomePaths: Record<string, string> = {
   ADMIN: '/admin/dashboard',
   SUPERVISOR: '/supervisor/dashboard',
   TEACHER: '/teacher/dashboard',
+  COUNSELOR: '/counselor/assessments',
   STUDENT: '/student/dashboard',
 };
 
@@ -97,10 +98,11 @@ export default async function proxy(request: NextRequest) {
   // Role-based route protection
   const role = session.user.role;
   const allowedPrefixes: Record<string, string[]> = {
-    SUPER_ADMIN: ['/platform', '/admin', '/teacher/course'],
-    ADMIN: ['/admin', '/teacher/course'],
+    SUPER_ADMIN: ['/platform', '/admin', '/teacher/course', '/counselor'],
+    ADMIN: ['/admin', '/teacher/course', '/counselor'],
     SUPERVISOR: ['/supervisor', '/teacher/course'],
     TEACHER: ['/teacher'],
+    COUNSELOR: ['/counselor', '/teacher'],
     STUDENT: ['/student'],
   };
 

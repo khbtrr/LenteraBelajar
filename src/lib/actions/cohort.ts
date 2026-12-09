@@ -8,7 +8,7 @@ import { revalidatePath } from 'next/cache';
 import { assertCourseAccess, assertSchoolResource, assertSchoolStudent, assertAcademicReferences } from '@/lib/access';
 
 export async function getCohorts(options?: { activeOnly?: boolean; allSchools?: boolean }) {
-  await requireRole('TEACHER', 'ADMIN', 'SUPER_ADMIN', 'SUPERVISOR');
+  await requireRole('TEACHER', 'COUNSELOR', 'ADMIN', 'SUPER_ADMIN', 'SUPERVISOR');
   const session = await requireSchool();
   const allowAllSchools = Boolean(options?.allSchools && session.user.role === 'SUPER_ADMIN');
   return db.cohort.findMany({
@@ -42,7 +42,7 @@ export async function getCohorts(options?: { activeOnly?: boolean; allSchools?: 
 }
 
 export async function getCohortById(id: string) {
-  await requireRole('TEACHER', 'ADMIN', 'SUPER_ADMIN', 'SUPERVISOR');
+  await requireRole('TEACHER', 'COUNSELOR', 'ADMIN', 'SUPER_ADMIN', 'SUPERVISOR');
   const session = await requireSchool();
   return db.cohort.findUnique({
     where: { id, schoolId: session.schoolId },
@@ -354,7 +354,7 @@ export async function removeStudentFromCohort(cohortId: string, userId: string) 
 }
 
 export async function getStudentsInSchool(options?: { allSchools?: boolean }) {
-  await requireRole('ADMIN', 'TEACHER', 'SUPER_ADMIN');
+  await requireRole('ADMIN', 'TEACHER', 'COUNSELOR', 'SUPER_ADMIN');
   const session = await requireSchool();
   return db.user.findMany({
     where: {

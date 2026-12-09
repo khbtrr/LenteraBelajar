@@ -15,7 +15,7 @@ export async function assertCourseAccess(courseId: string, mode: 'read' | 'manag
   if (role === 'SUPER_ADMIN') return { session, course };
   if (role === 'ADMIN' && schoolId === course.schoolId) return { session, course };
   if (role === 'SUPERVISOR' && mode !== 'manage' && schoolId === course.schoolId) return { session, course };
-  if (role === 'TEACHER' && course.teacherId === id && isUserInSchool(session.user, course.schoolId)) {
+  if ((role === 'TEACHER' || role === 'COUNSELOR') && course.teacherId === id && isUserInSchool(session.user, course.schoolId)) {
     return { session, course };
   }
   if (role === 'STUDENT' && mode === 'read') {
@@ -112,7 +112,7 @@ export async function assertAcademicReferences(schoolId: string, data: {
     throw new Error('Kategori tidak berada dalam sekolah tujuan');
   }
   if (data.teacherId && !await db.user.findFirst({ where: {
-    id: data.teacherId, role: 'TEACHER', isActive: true,
+    id: data.teacherId, role: { in: ['TEACHER', 'COUNSELOR'] }, isActive: true,
     OR: [{ schoolId }, { assignedSchools: { some: { schoolId } } }],
   } })) throw new Error('Guru tidak ditugaskan ke sekolah tujuan');
 }

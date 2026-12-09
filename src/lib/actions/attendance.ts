@@ -74,7 +74,7 @@ async function assertCourseAttendanceAccess(courseId: string, readOnly = false) 
 }
 
 async function assertAttendanceSessionAccess(sessionId: string) {
-  const session = await requireRole('TEACHER', 'ADMIN', 'SUPER_ADMIN');
+  const session = await requireRole('TEACHER', 'COUNSELOR', 'ADMIN', 'SUPER_ADMIN');
 
   const attSession = await db.attendanceSession.findUnique({
     where: { id: sessionId },
@@ -105,7 +105,7 @@ async function assertAttendanceSessionAccess(sessionId: string) {
 }
 
 async function assertAttendanceRecordAccess(recordId: string) {
-  const session = await requireRole('TEACHER', 'ADMIN', 'SUPER_ADMIN');
+  const session = await requireRole('TEACHER', 'COUNSELOR', 'ADMIN', 'SUPER_ADMIN');
 
   const record = await db.attendanceRecord.findUnique({
     where: { id: recordId },
@@ -630,7 +630,7 @@ export async function syncAttendanceToGradebook(
   label: string = 'Nilai Kehadiran',
   maxScore: number = 100
 ) {
-  await requireRole('TEACHER', 'ADMIN', 'SUPER_ADMIN');
+  await requireRole('TEACHER', 'COUNSELOR', 'ADMIN', 'SUPER_ADMIN');
   if (!Number.isFinite(maxScore) || maxScore <= 0) throw new Error('Skala nilai tidak valid');
 
   const recap = await getCourseAttendanceRecap(courseId);

@@ -351,7 +351,7 @@ export async function markCommentAsAnswer(threadId: string, commentId: string) {
 }
 
 export async function togglePinForumThread(threadId: string) {
-  await requireRole('TEACHER', 'ADMIN', 'SUPER_ADMIN');
+  await requireRole('TEACHER', 'COUNSELOR', 'ADMIN', 'SUPER_ADMIN');
 
   const thread = await db.forumThread.findUnique({
     where: { id: threadId },

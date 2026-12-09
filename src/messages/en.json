@@ -83,11 +83,13 @@
     "announcements": "School Announcements",
     "calendar": "Academic Calendar",
     "achievements": "Achievements & Badges",
+    "bkAssessments": "Counseling Assessments",
     "profile": "My Profile"
   },
   "portal": {
     "adminTitle": "School Admin",
     "teacherTitle": "Teacher Portal",
+    "counselorTitle": "Counseling Portal",
     "studentTitle": "Student Portal",
     "supervisorTitle": "School Supervision",
     "platformTitle": "Platform Admin",
@@ -98,6 +100,7 @@
     "ADMIN": "Administrator",
     "SUPERVISOR": "Supervisor",
     "TEACHER": "Teacher",
+    "COUNSELOR": "School Counselor",
     "STUDENT": "Student"
   },
   "profile": {
@@ -454,6 +457,7 @@
     "allRoles": "All Roles",
     "roleTeacher": "Teacher",
     "roleStudent": "Student",
+    "roleCounselor": "School Counselor",
     "roleSupervisor": "Principal / Vice Principal",
     "roleAdmin": "Administrator",
     "statusActive": "Status: Active",

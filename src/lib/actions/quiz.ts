@@ -88,7 +88,7 @@ export async function createQuiz(data: {
   enableLockdown?: boolean;
   maxTabSwitches?: number;
 }) {
-  const session = await requireRole('TEACHER', 'ADMIN', 'SUPER_ADMIN');
+  const session = await requireRole('TEACHER', 'COUNSELOR', 'ADMIN', 'SUPER_ADMIN');
   const { course: targetCourse } = await assertModuleAccess(data.moduleId, 'manage');
   for (const selection of data.bankSelections ?? []) {
     if (!Number.isSafeInteger(selection.count) || selection.count < 1 || !await db.questionBankCategory.findFirst({
@@ -121,7 +121,7 @@ export async function createQuiz(data: {
   });
 
   if (!moduleItem) throw new Error('Modul tidak ditemukan');
-  if (session.user.role === 'TEACHER') {
+  if (session.user.role === 'TEACHER' || session.user.role === 'COUNSELOR') {
     if (moduleItem.course.teacherId !== session.user.id || !isUserInSchool(session.user, moduleItem.course.schoolId)) {
       throw new Error('Akses ditolak: Anda bukan pengajar untuk modul ini');
     }
@@ -200,7 +200,7 @@ export async function createQuiz(data: {
 }
 
 async function assertQuizOwnership(quizId: string) {
-  const session = await requireRole('TEACHER', 'ADMIN', 'SUPER_ADMIN');
+  const session = await requireRole('TEACHER', 'COUNSELOR', 'ADMIN', 'SUPER_ADMIN');
   const quiz = await db.quiz.findUnique({
     where: { id: quizId },
     include: {
@@ -216,7 +216,7 @@ async function assertQuizOwnership(quizId: string) {
 
   if (!quiz) throw new Error('Kuis tidak ditemukan');
   const course = quiz.module.course;
-  if (session.user.role === 'TEACHER') {
+  if (session.user.role === 'TEACHER' || session.user.role === 'COUNSELOR') {
     if (course.teacherId !== session.user.id || !isUserInSchool(session.user, course.schoolId)) {
       throw new Error('Akses ditolak: Anda bukan pengajar untuk kuis ini');
     }
@@ -229,7 +229,7 @@ async function assertQuizOwnership(quizId: string) {
 }
 
 async function assertQuizQuestionOwnership(questionId: string) {
-  const session = await requireRole('TEACHER', 'ADMIN', 'SUPER_ADMIN');
+  const session = await requireRole('TEACHER', 'COUNSELOR', 'ADMIN', 'SUPER_ADMIN');
   const question = await db.quizQuestion.findUnique({
     where: { id: questionId },
     include: {
@@ -249,7 +249,7 @@ async function assertQuizQuestionOwnership(questionId: string) {
 
   if (!question) throw new Error('Butir soal tidak ditemukan');
   const course = question.quiz.module.course;
-  if (session.user.role === 'TEACHER') {
+  if (session.user.role === 'TEACHER' || session.user.role === 'COUNSELOR') {
     if (course.teacherId !== session.user.id || !isUserInSchool(session.user, course.schoolId)) {
       throw new Error('Akses ditolak: Anda bukan pengajar untuk soal ini');
     }

@@ -38,12 +38,12 @@ import {
   ChevronsRight,
 } from 'lucide-react';
 import {
-  createUser,
-  updateUser,
+  createUserSafe,
+  updateUserSafe,
   deleteUser,
-  bulkImportUsers,
-  toggleUserActive,
-  resetUserPassword,
+  bulkImportUsersSafe,
+  toggleUserActiveSafe,
+  resetUserPasswordSafe,
 } from '@/lib/actions/user';
 import { unlockUserAccount } from '@/lib/actions/auth-lockout';
 import { generateDefaultPassword, hasPredictableInitialPassword } from '@/lib/password-policy';
@@ -126,14 +126,19 @@ export function AdminUsersClient({
     e.preventDefault();
     setLoading(true);
     try {
-      const { temporaryPassword, ...created } = await createUser({
+      const result = await createUserSafe({
         name,
         email,
         role,
         nis: role === Role.STUDENT ? nis : undefined,
-        nip: role === Role.TEACHER ? nip : undefined,
-        assignedSchoolIds: (role === Role.TEACHER || role === Role.ADMIN) ? selectedSchoolIds : undefined,
+        nip: role === Role.TEACHER || role === Role.COUNSELOR ? nip : undefined,
+        assignedSchoolIds: (role === Role.TEACHER || role === Role.COUNSELOR || role === Role.ADMIN) ? selectedSchoolIds : undefined,
       });
+      if (!result.ok) {
+        await showAlert(result.error, { type: 'error' });
+        return;
+      }
+      const { temporaryPassword, ...created } = result.data;
 
       setUsers((prev) => [created as any, ...prev]);
       setIsCreateOpen(false);
@@ -177,15 +182,20 @@ export function AdminUsersClient({
     e.preventDefault();
     setLoading(true);
     try {
-      const updated = await updateUser(editUserId, {
+      const result = await updateUserSafe(editUserId, {
         name: editName,
         email: editEmail,
         role: editRole,
         nis: editRole === Role.STUDENT ? editNis : null,
-        nip: editRole === Role.TEACHER ? editNip : null,
+        nip: editRole === Role.TEACHER || editRole === Role.COUNSELOR ? editNip : null,
         isActive: editIsActive,
-        assignedSchoolIds: (editRole === Role.TEACHER || editRole === Role.ADMIN) ? editSelectedSchoolIds : undefined,
+        assignedSchoolIds: (editRole === Role.TEACHER || editRole === Role.COUNSELOR || editRole === Role.ADMIN) ? editSelectedSchoolIds : undefined,
       });
+      if (!result.ok) {
+        await showAlert(result.error, { type: 'error' });
+        return;
+      }
+      const updated = result.data;
 
       setUsers((prev) =>
         prev.map((u) => (u.id === editUserId ? { ...u, ...updated } : u))
@@ -357,6 +367,10 @@ export function AdminUsersClient({
             TEACHER: Role.TEACHER,
             GURU: Role.TEACHER,
             PENGAJAR: Role.TEACHER,
+            COUNSELOR: Role.COUNSELOR,
+            GURU_BK: Role.COUNSELOR,
+            BK: Role.COUNSELOR,
+            KONSELOR: Role.COUNSELOR,
             SUPERVISOR: Role.SUPERVISOR,
             PENGAWAS: Role.SUPERVISOR,
             KEPALA_SEKOLAH: Role.SUPERVISOR,
@@ -392,7 +406,12 @@ export function AdminUsersClient({
     setLoading(true);
     setImportStatus(null);
     try {
-      const res = await bulkImportUsers(previewData);
+      const result = await bulkImportUsersSafe(previewData);
+      if (!result.ok) {
+        await showAlert(result.error, { type: 'error' });
+        return;
+      }
+      const res = result.data;
       const successMsg =
         res.cohortAssignedCount && res.cohortAssignedCount > 0
           ? t('importSuccessWithCohort', { count: res.count, cohortCount: res.cohortAssignedCount })
@@ -430,7 +449,12 @@ export function AdminUsersClient({
 
   const handleToggleActive = async (user: UserItem) => {
     try {
-      const updated = await toggleUserActive(user.id);
+      const result = await toggleUserActiveSafe(user.id);
+      if (!result.ok) {
+        await showAlert(result.error, { type: 'error' });
+        return;
+      }
+      const updated = result.data;
       setUsers((prev) =>
         prev.map((u) => (u.id === user.id ? { ...u, isActive: updated.isActive } : u))
       );
@@ -453,7 +477,12 @@ export function AdminUsersClient({
       return;
     }
     try {
-      const { temporaryPassword } = await resetUserPassword(user.id);
+      const result = await resetUserPasswordSafe(user.id);
+      if (!result.ok) {
+        await showAlert(result.error, { type: 'error' });
+        return;
+      }
+      const { temporaryPassword } = result.data;
       await showAlert(
         t('resetSuccessAlert', { name: user.name, defaultText: temporaryPassword ?? generateDefaultPassword(identifier) }),
         { type: 'success' }
@@ -548,6 +577,7 @@ export function AdminUsersClient({
           >
             <option value="ALL">{t('allRoles')}</option>
             <option value="TEACHER">{t('roleTeacher')}</option>
+            <option value="COUNSELOR">{t('roleCounselor')}</option>
             <option value="STUDENT">{t('roleStudent')}</option>
             <option value="SUPERVISOR">{t('roleSupervisor')}</option>
             <option value="ADMIN">{t('roleAdmin')}</option>
@@ -636,6 +666,8 @@ export function AdminUsersClient({
                             ? 'bg-purple-600 text-white'
                             : user.role === Role.TEACHER
                             ? 'bg-[#002446] text-white'
+                            : user.role === Role.COUNSELOR
+                            ? 'bg-sky-700 text-white'
                             : user.role === Role.STUDENT
                             ? 'bg-[#FF8928] text-white'
                             : 'bg-emerald-600 text-white'
@@ -856,6 +888,7 @@ export function AdminUsersClient({
                 >
                   <option value={Role.STUDENT}>{t('roleStudent')}</option>
                   <option value={Role.TEACHER}>{t('roleTeacher')}</option>
+                  <option value={Role.COUNSELOR}>{t('roleCounselor')}</option>
                   <option value={Role.SUPERVISOR}>{t('roleSupervisor')}</option>
                   <option value={Role.ADMIN}>{t('roleAdmin')}</option>
                 </select>
@@ -983,6 +1016,7 @@ export function AdminUsersClient({
                 >
                   <option value={Role.STUDENT}>{t('roleStudent')}</option>
                   <option value={Role.TEACHER}>{t('roleTeacher')}</option>
+                  <option value={Role.COUNSELOR}>{t('roleCounselor')}</option>
                   <option value={Role.SUPERVISOR}>{t('roleSupervisor')}</option>
                   <option value={Role.ADMIN}>{t('roleAdmin')}</option>
                 </select>

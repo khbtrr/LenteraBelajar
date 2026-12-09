@@ -116,7 +116,7 @@ export async function togglePinAnnouncement(announcementId: string, isPinned: bo
 }
 
 export async function deleteCourseAnnouncement(announcementId: string) {
-  const session = await requireRole('TEACHER', 'ADMIN', 'SUPER_ADMIN');
+  const session = await requireRole('TEACHER', 'COUNSELOR', 'ADMIN', 'SUPER_ADMIN');
 
   const announcement = await db.courseAnnouncement.findUnique({
     where: { id: announcementId },

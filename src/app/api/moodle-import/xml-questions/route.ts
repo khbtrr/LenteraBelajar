@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
     }
 
     const role = session.user.role;
-    if (!['TEACHER', 'ADMIN', 'SUPER_ADMIN'].includes(role)) {
+    if (!['TEACHER', 'COUNSELOR', 'ADMIN', 'SUPER_ADMIN'].includes(role)) {
       return NextResponse.json(
         { error: 'Akses ditolak: Hanya pengajar dan administrator yang diizinkan.' },
         { status: 403 }
@@ -90,7 +90,7 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      if (role === 'TEACHER' && course.teacherId !== session.user.id) {
+      if ((role === 'TEACHER' || role === 'COUNSELOR') && course.teacherId !== session.user.id) {
         return NextResponse.json(
           { error: 'Akses ditolak: Anda bukan pengajar untuk kelas ini.' },
           { status: 403 }

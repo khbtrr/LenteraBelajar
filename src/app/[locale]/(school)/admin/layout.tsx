@@ -17,6 +17,7 @@ import {
   FileSpreadsheet,
   MessageSquare,
   ShieldCheck,
+  ClipboardList,
 } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
@@ -58,6 +59,7 @@ export default async function AdminLayout({
     { label: t('courses'), href: '/admin/courses', icon: <BookOpen className="h-5 w-5" /> },
     { label: t('cohorts'), href: '/admin/cohorts', icon: <UsersRound className="h-5 w-5" /> },
     { label: t('cohortGrades'), href: '/admin/grades/leger', icon: <FileSpreadsheet className="h-5 w-5" /> },
+    { label: t('bkAssessments'), href: '/counselor/assessments', icon: <ClipboardList className="h-5 w-5" /> },
     { label: t('users'), href: '/admin/users', icon: <Users className="h-5 w-5" /> },
     { label: t('courseRequests'), href: '/admin/course-requests', icon: <FileCheck className="h-5 w-5" /> },
     { label: t('calendar'), href: '/calendar', icon: <CalendarDays className="h-5 w-5" /> },

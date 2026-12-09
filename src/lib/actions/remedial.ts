@@ -82,7 +82,7 @@ export async function generateRemedialQuiz(data: {
   deadline?: string;
   passingGrade?: number;
 }) {
-  const session = await requireRole('TEACHER', 'ADMIN', 'SUPER_ADMIN');
+  const session = await requireRole('TEACHER', 'COUNSELOR', 'ADMIN', 'SUPER_ADMIN');
   await assertItemAccess('QUIZ', data.parentQuizId, 'manage');
 
   const parentQuiz = await db.quiz.findUnique({

@@ -49,7 +49,7 @@ export interface LiveProctorData {
 }
 
 async function assertQuizProctorAccess(quizId: string) {
-  const session = await requireRole('TEACHER', 'ADMIN', 'SUPER_ADMIN');
+  const session = await requireRole('TEACHER', 'COUNSELOR', 'ADMIN', 'SUPER_ADMIN');
 
   const quiz = await db.quiz.findUnique({
     where: { id: quizId },
@@ -101,7 +101,7 @@ async function assertQuizProctorAccess(quizId: string) {
 }
 
 async function assertAttemptProctorAccess(attemptId: string) {
-  const session = await requireRole('TEACHER', 'ADMIN', 'SUPER_ADMIN');
+  const session = await requireRole('TEACHER', 'COUNSELOR', 'ADMIN', 'SUPER_ADMIN');
 
   const attempt = await db.quizAttempt.findUnique({
     where: { id: attemptId },

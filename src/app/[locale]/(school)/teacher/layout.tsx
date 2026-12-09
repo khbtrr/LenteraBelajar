@@ -21,6 +21,7 @@ import {
   UserCheck,
   GraduationCap,
   FileBarChart,
+  ClipboardList,
 } from 'lucide-react';
 
 export default async function TeacherLayout({
@@ -31,10 +32,11 @@ export default async function TeacherLayout({
   const session = await requireAuth();
   const role = session?.user?.role;
   const isTeacher = role === 'TEACHER';
+  const isCounselor = role === 'COUNSELOR';
   const isAdmin = role === 'ADMIN' || role === 'SUPER_ADMIN';
   const isSupervisor = role === 'SUPERVISOR';
 
-  if (!isTeacher && !isAdmin && !isSupervisor) {
+  if (!isTeacher && !isCounselor && !isAdmin && !isSupervisor) {
     redirect('/login');
   }
 
@@ -50,7 +52,7 @@ export default async function TeacherLayout({
         where: { id: session.user.schoolId },
         select: { name: true, logo: true },
       }),
-      isTeacher
+      isTeacher || isCounselor
         ? db.cohort.findFirst({
             where: {
               homeroomTeacherId: session.user.id,
@@ -68,6 +70,9 @@ export default async function TeacherLayout({
   let sidebarItems = [
     { label: t('dashboard'), href: '/teacher/dashboard', icon: <LayoutDashboard className="h-5 w-5" /> },
     { label: t('myCourses'), href: '/teacher/my-courses', icon: <BookOpen className="h-5 w-5" /> },
+    ...(isCounselor
+      ? [{ label: t('bkAssessments'), href: '/counselor/assessments', icon: <ClipboardList className="h-5 w-5" /> }]
+      : []),
     ...(isHomeroomTeacher
       ? [{ label: t('cohortGrades'), href: '/teacher/leger', icon: <FileSpreadsheet className="h-5 w-5" /> }]
       : []),
@@ -76,7 +81,7 @@ export default async function TeacherLayout({
     { label: t('calendar'), href: '/calendar', icon: <CalendarDays className="h-5 w-5" /> },
   ];
 
-  let portalTitle = tPortal('teacherTitle');
+  let portalTitle = isCounselor ? tPortal('counselorTitle') : tPortal('teacherTitle');
 
   if (isAdmin) {
     sidebarItems = [

@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
     }
 
     const role = session.user.role;
-    if (!['TEACHER', 'ADMIN', 'SUPER_ADMIN'].includes(role)) {
+    if (!['TEACHER', 'COUNSELOR', 'ADMIN', 'SUPER_ADMIN'].includes(role)) {
       return NextResponse.json(
         { error: 'Akses ditolak: Peran tidak diizinkan' },
         { status: 403 }
