@@ -189,7 +189,7 @@ export function DialogProvider({ children }: { children: React.ReactNode }) {
             </DialogDescription>
           </DialogHeader>
 
-          <DialogFooter className="flex-col sm:flex-row gap-2 pt-3 justify-center sm:justify-center">
+          <DialogFooter className="flex-col-reverse sm:flex-row sm:space-x-0 gap-3 pt-3 sm:justify-center">
             {isConfirm && (
               <Button
                 type="button"
@@ -197,7 +197,7 @@ export function DialogProvider({ children }: { children: React.ReactNode }) {
                 onClick={() => {
                   dialogState.onCancel?.();
                 }}
-                className="w-full sm:w-1/2"
+                className="w-full sm:w-auto sm:min-w-[120px] h-auto min-h-11 px-4 py-2.5 whitespace-normal text-center leading-snug"
               >
                 {dialogState.cancelText}
               </Button>
@@ -208,7 +208,7 @@ export function DialogProvider({ children }: { children: React.ReactNode }) {
               onClick={() => {
                 dialogState.onConfirm?.();
               }}
-              className={`w-full ${isConfirm ? 'sm:w-1/2' : 'sm:w-full'} font-medium`}
+              className={`w-full ${isConfirm ? 'sm:w-auto sm:min-w-[140px]' : 'sm:w-full'} h-auto min-h-11 px-4 py-2.5 whitespace-normal text-center leading-snug font-medium`}
             >
               {dialogState.confirmText}
             </Button>
