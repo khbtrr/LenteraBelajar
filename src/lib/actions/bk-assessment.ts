@@ -124,7 +124,7 @@ export async function createBkAssessmentFromPpdbTemplate(periodLabel = 'SPMB 202
     const sectionB = await tx.bkAssessmentSection.create({
       data: {
         assessmentId: assessment.id,
-        title: 'Bagian B: Kebutuhan Dukungan Belajar (Tidak Diberi Skor)',
+        title: 'Bagian B: Kebutuhan Dukungan Belajar',
         description: 'Jawablah secara terbuka agar guru BK dapat memahami dukungan belajar yang mungkin Anda butuhkan.',
         isScored: false,
         order: 1,

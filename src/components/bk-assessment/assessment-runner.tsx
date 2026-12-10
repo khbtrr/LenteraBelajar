@@ -498,7 +498,9 @@ export function AssessmentRunner({
           <div className="space-y-4">
             <Card className="border-slate-200 dark:border-slate-800">
               <CardHeader className="pb-3">
-                <CardTitle className="text-lg text-[#002446] dark:text-white">{section.title}</CardTitle>
+                <CardTitle className="text-lg text-[#002446] dark:text-white">
+                  {section.title.replace(/\s*\(tidak diberi skor\)\s*/gi, '').trim()}
+                </CardTitle>
                 {section.description && (
                   <p className="text-sm text-slate-600 dark:text-slate-300">{section.description}</p>
                 )}
@@ -606,7 +608,11 @@ export function AssessmentRunner({
                             [question.id]: { textValue: e.target.value },
                           }))
                         }
-                        placeholder="Tuliskan jawaban Anda di sini (boleh dikosongkan jika tidak ada)"
+                        placeholder={
+                          question.isRequired
+                            ? 'Tuliskan jawaban Anda di sini'
+                            : 'Tuliskan jawaban Anda di sini (boleh dikosongkan jika tidak ada)'
+                        }
                         className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#002446]"
                       />
                     )}
