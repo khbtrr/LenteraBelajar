@@ -109,6 +109,7 @@ export default async function NotificationsLayout({
       { label: t('courses'), href: '/admin/courses', icon: <BookOpen className="h-5 w-5" /> },
       { label: t('cohorts'), href: '/admin/cohorts', icon: <UsersRound className="h-5 w-5" /> },
       { label: 'Leger & Rapor Rombel', href: '/admin/grades/leger', icon: <FileSpreadsheet className="h-5 w-5" /> },
+      { label: t('bkAssessments'), href: '/counselor/assessments', icon: <ClipboardList className="h-5 w-5" /> },
       { label: t('users'), href: '/admin/users', icon: <Users className="h-5 w-5" /> },
       { label: t('courseRequests'), href: '/admin/course-requests', icon: <FileCheck className="h-5 w-5" /> },
       { label: 'Kalender Akademik', href: '/calendar', icon: <CalendarDays className="h-5 w-5" /> },
